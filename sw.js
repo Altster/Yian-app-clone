@@ -55,7 +55,7 @@ self.addEventListener('push', e => {
     const d = new Date(), today = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
     const done = rated && rated.day === today;
     await self.registration.showNotification(done ? 'Today is saved' : 'How was today?', {
-      body: done ? `You rated it ${rated.mood}. Tap if you want to change it.` : 'Rate your day and add a picture.',
+      body: done ? `You rated it ${rated.mood}. Tap if you want to change it.` : 'Add your rating, a picture and a short brief.',
       icon: 'icons/icon-192.png', tag: 'daily'
     });
   })());

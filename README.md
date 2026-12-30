@@ -8,7 +8,7 @@ A private mood journal for iPhone that installs from Safari. One pixel per day, 
 - `MOBILE-DESIGN.md`: design rules to keep to when changing the app
 - `.claude/skills/`: design skills for Claude Code (MIT, licenses included), from [draftbit/mobile-taste-skill](https://github.com/draftbit/mobile-taste-skill) and [solinkz/micro-interactions-skill](https://github.com/solinkz/micro-interactions-skill)
 
-Each day is one rating from 0 to 10 and one picture. Ratings, events and settings are saved in `localStorage`. Pictures are saved in IndexedDB, because `localStorage` only holds about 5 MB. Journal data never leaves the phone.
+Each day is one rating from 0 to 10, one picture and a short brief. Ratings, briefs, events and settings are saved in `localStorage`. Pictures are saved in IndexedDB, because `localStorage` only holds about 5 MB. Journal data never leaves the phone.
 
 ## Daily reminder
 
