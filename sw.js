@@ -46,3 +46,25 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(e.request.mode === 'navigate' ? page(e) : asset(e));
 });
+
+// The daily reminder. The page leaves a note of the last rated day in this cache.
+self.addEventListener('push', e => {
+  e.waitUntil((async () => {
+    let rated = null;
+    try { const r = await (await caches.open('moodjournal-state')).match('rated'); rated = r && await r.json(); } catch {}
+    const d = new Date(), today = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    const done = rated && rated.day === today;
+    await self.registration.showNotification(done ? 'Today is saved' : 'How was today?', {
+      body: done ? `You rated it ${rated.mood}. Tap if you want to change it.` : 'Rate your day and add a picture.',
+      icon: 'icons/icon-192.png', tag: 'daily'
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(c => c.url.startsWith(self.registration.scope));
+    return c ? c.focus() : self.clients.openWindow('./');
+  }));
+});
