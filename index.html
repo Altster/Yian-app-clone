@@ -84,7 +84,7 @@ button.row:active{opacity:.5}
 .big{font-size:44px;line-height:1;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 /* today, once rated */
 .td{display:flex;align-items:center;gap:4px;margin-right:-10px}
-.td>button:first-child{flex:1;display:flex;align-items:center;gap:14px;min-width:0}
+.td>.g{flex:1;display:flex;align-items:center;gap:14px;min-width:0}
 .td .px{width:64px;height:64px;font-size:30px;font-weight:800;flex:none}
 .td b{display:block;font-size:24px;line-height:1.15}
 .tb{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;text-align:left}
@@ -92,10 +92,22 @@ button.row:active{opacity:.5}
 .tb .clip{-webkit-line-clamp:4;flex:1}
 .tb .add{color:var(--accent);font-weight:600}
 /* mood */
-.mline{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-height:40px}
-.mline .px{width:40px;height:40px;font-weight:700;font-size:19px}
-.mline b{flex:1;font-size:22px}
-.mline .px:empty{display:none}
+/* Pip, the companion */
+.pip{flex:none;width:72px;height:75px}
+.pip svg{display:block;width:100%;height:100%;overflow:visible;animation:bob 3.2s ease-in-out infinite;transform-origin:50% 95%}
+.pip .ey{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}
+.pip.hop svg{animation:hop .7s var(--out)}
+.td .pip{width:64px;height:67px;margin-right:10px}
+.mate{display:flex;align-items:center;gap:16px;margin-bottom:14px;min-height:76px}
+.say{position:relative;flex:1;min-width:0;background:var(--fill);border-radius:var(--r2);padding:12px 14px;font-size:19px;font-weight:700;line-height:1.25}
+.say:before{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:var(--fill)}
+.sb>.mate{margin-bottom:4px}
+#yay{position:fixed;inset:0;z-index:35;display:grid;place-items:center;pointer-events:none;background:rgba(8,18,28,.45);animation:fade .2s;transition:opacity .25s}
+#yay>div{position:relative;width:270px;background:var(--card);border-radius:var(--r3);padding:26px 22px 22px;text-align:center;animation:pin .3s var(--spring)}
+#yay .pip{width:112px;height:117px;margin:0 auto 14px}
+#yay b,#yay .pip{position:relative;z-index:1}
+#yay b{display:block;font-size:21px;line-height:1.25}
+#yay i{position:absolute;left:50%;top:38%;width:12px;height:12px;border-radius:3.5px;opacity:0;animation:bit 1s var(--out) .1s}
 .strip{display:flex;gap:3px;touch-action:pan-y;height:52px;align-items:center}
 .strip button{flex:1;height:46px;border-radius:var(--r1);font-size:15px;font-weight:700;text-align:center;opacity:1!important;transform:none}
 .strip button.on{transform:scale(1.12,1.16);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink);z-index:1}
@@ -267,6 +279,10 @@ img.t{width:100%;height:100%;object-fit:cover;display:block}
 #lock .pad button{height:76px;border-radius:28%;background:var(--fill);text-align:center;font-size:30px}
 #lock .pad .nb{background:none;font-size:16px}
 #lock.bad .dotz{animation:shake .35s}
+@keyframes bob{50%{transform:scale(1.03,.97)}}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes hop{0%{transform:scale(1.1,.86)}35%{transform:translateY(-22%) scale(.95,1.06)}70%{transform:scale(1.07,.92)}}
+@keyframes bit{0%{opacity:1;transform:scale(.4)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(200deg)}}
 @keyframes up{from{transform:translateY(100%)}}
 @keyframes fade{from{opacity:0}}
 @keyframes pin{from{opacity:0;transform:scale(.94)}}
@@ -374,7 +390,7 @@ function clean(raw) {
     // Version 1 always stored its default palette, so move that default on to the new one.
     palette: raw.v === 1 && t.palette === 'daybreak' ? 'spectrum' : t.palette === 'custom' || Object.hasOwn(PALETTES, t.palette) ? t.palette : 'spectrum',
     custom: arr(t.custom).length === 11 && t.custom.every(hex) ? t.custom.slice() : PALETTES.spectrum[1].slice(),
-    pin: typeof pin.salt === 'string' && typeof pin.hash === 'string' ? { salt: pin.salt, hash: pin.hash } : null, tip: !!t.tip
+    pin: typeof pin.salt === 'string' && typeof pin.hash === 'string' ? { salt: pin.salt, hash: pin.hash } : null, tip: !!t.tip, sound: t.sound !== false
   };
   return s;
 }
@@ -480,20 +496,69 @@ const dayName = (k, o = {}) => fmt(k, { weekday: 'short', day: 'numeric', month:
 // A day to look at, not to change. Editing is a separate step.
 function dayView(k, dated) {
   const e = get(k), n = e.n.trim(), any = shown(e);
-  return `<div class="dv"><div class="td"><button data-a="edit" data-v="${k}" disabled style="opacity:1"><span class="px" style="${tint(e.m)}">${e.m ?? ''}</span><span><b>${e.m == null ? 'Not rated' : WORDS[e.m]}</b>${dated ? `<span class="sub">${dayName(k)}</span>` : ''}</span></button>${any ? `<button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star this day">${ic('star')}</button>` : ''}</div>
+  return `<div class="dv"><div class="td"><button class="g" data-a="edit" data-v="${k}" disabled style="opacity:1"><span class="px" style="${tint(e.m)}">${e.m ?? ''}</span><span><b>${e.m == null ? 'Not rated' : WORDS[e.m]}</b>${dated ? `<span class="sub">${dayName(k)}</span>` : ''}</span></button>${any ? `<button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star this day">${ic('star')}</button>` : ''}</div>
     ${e.p.map(p => `<button class="big1" data-a="photo" data-v="${p}" data-k="${k}" aria-label="Open picture"><img class="t" alt="" data-ph="${p}"></button>`).join('')}${n ? `<p class="txt">${esc(n)}</p>` : ''}
     <button class="btn soft" data-a="edit" data-v="${k}">${any ? 'Edit' : 'Fill in this day'}</button></div>`;
 }
-const strip = k => { const m = get(k).m; return `<div class="mline" data-mood="${k}"><span class="px" style="${tint(m)}">${m ?? ''}</span><b>${m == null ? 'How is today?' : WORDS[m]}</b></div><div class="strip" data-k="${k}" role="group" aria-label="Mood from 0 to 10">${WORDS.map((w, i) => `<button data-m="${i}" class="${m === i ? 'on' : ''}" aria-pressed="${m === i}" aria-label="${i}, ${w}" style="${tint(i)}">${i}</button>`).join('')}</div>`; };
+/* ---------- Pip, the companion: a mood pixel with a face ---------- */
+function pipArt(m) {
+  const c = m == null ? 'var(--accent)' : colors()[m], k = m == null ? 'var(--onaccent)' : inkOn(c), l = m == null ? 'ask' : m < 3 ? 'sad' : m < 5 ? 'meh' : m < 7 ? 'ok' : m < 9 ? 'good' : 'top';
+  const mouth = { ask: '<ellipse cx="50" cy="66" rx="4.5" ry="5.5"/>', sad: '<path class="s" d="M40 71q10-10 20 0"/>', meh: '<path class="s" d="M42 68q8-5 16 0"/>', ok: '<path class="s" d="M42 65q8 4 16 0"/>', good: '<path class="s" d="M39 62q11 12 22 0"/>', top: '<path d="M37 60h26q-2 16-13 16t-13-16z"/>' }[l];
+  const eyes = l === 'top' ? '<path class="s" d="M28 51q7-10 14 0M58 51q7-10 14 0"/>' : `<g class="ey"><circle cx="35" cy="48" r="5.5"/><circle cx="65" cy="48" r="5.5"/></g>`;
+  return `<svg viewBox="0 0 100 104" aria-hidden="true"><style>.s{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}</style><g fill="${c}"><rect x="26" y="84" width="16" height="16" rx="6"/><rect x="58" y="84" width="16" height="16" rx="6"/><rect x="48" y="8" width="4" height="14"/><rect x="43" y="1" width="14" height="14" rx="4.5"/><rect x="10" y="18" width="80" height="74" rx="22"/></g><g fill="#e2566f" opacity=".5"><ellipse cx="24" cy="61" rx="6.5" ry="4.5"/><ellipse cx="76" cy="61" rx="6.5" ry="4.5"/></g><g fill="currentColor" style="color:${k}">${eyes}${mouth}${l === 'sad' ? '<path class="s" d="M27 39l11-5M73 39l-11-5"/>' : ''}</g></svg>`;
+}
+const pip = (m, cls = '') => `<button class="pip ${cls}" data-a="pet" aria-label="Pip, your companion">${pipArt(m)}</button>`;
+const asks = () => new Date().getHours() < 12 ? 'How is today going?' : ['How was your day?', 'Tell me about today.', 'What was today like?', 'How did today go?'][between('2026-01-01', today()) % 4];
+const reacts = m => m < 3 ? 'Oh no. What happened?' : m < 5 ? 'Hmm, a tricky one?' : m < 7 ? 'Okay! What did you do?' : m < 9 ? 'Nice! What made it good?' : 'Yay! Tell me everything!';
+const mateIn = (k, m) => `${pip(m)}<div class="say" aria-live="polite">${m == null ? asks() : k === 'new' ? reacts(m) : `${m}, ${WORDS[m]}`}</div>`;
+const mate = (k, m) => `<div class="mate" data-mate="${k}">${mateIn(k, m)}</div>`;
+const hop = el => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
+function celebrate(m) { // Pip's thank-you once today is saved; quieter after a low day
+  const d = document.createElement('div'), low = m < 4, n = 18; d.id = 'yay'; d.setAttribute('role', 'status');
+  const line = low ? 'Thank you for telling me. Be kind to yourself tonight.' : m < 7 ? 'Saved. Ordinary days count too.' : m < 9 ? 'Lovely! I’ll keep this one safe.' : 'What a day! I’m so happy for you.';
+  d.innerHTML = `<div>${low ? '' : Array.from({ length: n }, (_, i) => `<i style="background:${colors()[i % 11]};--x:${Math.round(Math.cos(i / n * 6.283) * (150 + i % 3 * 22))}px;--y:${Math.round(Math.sin(i / n * 6.283) * (150 + i % 4 * 22))}px"></i>`).join('')}<div class="pip ${low ? '' : 'hop'}">${pipArt(m)}</div><b>${line}</b></div>`;
+  $('#yay')?.remove(); document.body.append(d); play(low ? 'soft' : 'saved');
+  setTimeout(() => { d.style.opacity = 0; }, 2000); setTimeout(() => d.remove(), 2300);
+}
+
+/* ---------- sounds: made on the spot, no files ---------- */
+let ac = null;
+const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047]; // one note per rating
+function audio() {
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+  if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {} ac = new C(); } // ambient: don't stop the person's music
+  return ac;
+}
+function play(name, m) {
+  if (!S.set.sound) return;
+  try {
+    const a = audio(); if (!a) return;
+    const go = () => { const t0 = a.currentTime + .01;
+      const note = (f, at, len, vol, type = 'sine', to) => { const o = a.createOscillator(), g = a.createGain(), t = t0 + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + .02); };
+      if (name === 'tick') note(SCALE[m], 0, .09, .1, 'triangle');
+      else if (name === 'saved') { [523, 659, 784, 1047].forEach((f, i) => { note(f, i * .09, .5, .16, 'triangle'); note(f * 2, i * .09, .3, .035); }); }
+      else if (name === 'soft') { note(392, 0, .6, .12); note(523, .2, .9, .12); }
+      else if (name === 'done') { note(659, 0, .16, .12, 'triangle'); note(880, .09, .3, .12, 'triangle'); }
+      else if (name === 'star') { note(1175, 0, .14, .09); note(1760, .07, .4, .09); }
+      else if (name === 'off') note(520, 0, .14, .09, 'triangle', 330);
+      else if (name === 'pic') note(420, 0, .12, .14, 'sine', 900);
+      else if (name === 'pet') { note(700, 0, .1, .1, 'sine', 1150); note(900, .11, .14, .1, 'sine', 1500); } };
+    a.state === 'running' ? go() : a.resume().then(go, () => {});
+  } catch {}
+}
+// iPhone only allows sound after a touch, so wake it on the first one.
+['touchend', 'click'].forEach(n => document.addEventListener(n, () => { if (!S || !S.set.sound) return; const a = audio(); if (a && a.state !== 'running') a.resume().catch(() => {}); }, { passive: true, capture: true }));
+
+const strip = k => { const m = get(k).m; return `${mate(k, m)}<div class="strip" data-k="${k}" role="group" aria-label="Mood from 0 to 10">${WORDS.map((w, i) => `<button data-m="${i}" class="${m === i ? 'on' : ''}" aria-pressed="${m === i}" aria-label="${i}, ${w}" style="${tint(i)}">${i}</button>`).join('')}</div>`; };
 const arc = i => { const p = a => { const r = a * Math.PI / 180; return `${(150 + 122 * Math.cos(r)).toFixed(2)} ${(146 + 122 * Math.sin(r)).toFixed(2)}`; }, a = 149 + i * 22; return `M${p(a + 1.6)}A122 122 0 0 1 ${p(a + 20.4)}`; };
-const dial = (k, m = get(k).m) => { return `<div class="dial" data-k="${k}" role="slider" tabindex="0" aria-label="Mood" aria-valuemin="0" aria-valuemax="10" ${m != null ? `aria-valuenow="${m}" aria-valuetext="${m}, ${WORDS[m]}"` : 'aria-valuetext="Not set"'}><svg viewBox="0 0 300 226" aria-hidden="true">${colors().map((c, i) => `<path d="${arc(i)}" stroke="${c}" class="${m != null && i <= m ? 'in' : ''} ${i === m ? 'on' : ''}"/>`).join('')}</svg><div class="mid"><b>${m ?? ''}</b><span>${m == null ? 'Slide around the arc' : WORDS[m]}</span></div></div>
+const dial = (k, m = get(k).m) => { return `<div class="dial" data-k="${k}" role="slider" tabindex="0" aria-label="Mood" aria-valuemin="0" aria-valuemax="10" ${m != null ? `aria-valuenow="${m}" aria-valuetext="${m}, ${WORDS[m]}"` : 'aria-valuetext="Not set"'}><svg viewBox="0 0 300 226" aria-hidden="true">${colors().map((c, i) => `<path d="${arc(i)}" stroke="${c}" class="${m != null && i <= m ? 'in' : ''} ${i === m ? 'on' : ''}"/>`).join('')}</svg><div class="mid"><b>${m ?? ''}</b><span>${m == null ? 'Slide to rate' : WORDS[m]}</span></div></div>
   <div class="step"><button class="ib" data-a="step" data-k="${k}" data-v="-1" aria-label="Lower">${ic('minus')}</button><button class="link" data-a="clearMood" data-k="${k}" style="${m == null ? 'visibility:hidden' : ''}">Clear</button><button class="ib" data-a="step" data-k="${k}" data-v="1" aria-label="Higher">${ic('plus')}</button></div>`; };
 
 /* ---------- widgets ---------- */
 const W = {
   checkin: ['Today', 'Rate today, or see what you saved', () => { const k = today(), e = get(k), n = e.n.trim();
     if (e.m == null) return `<section class="w">${strip(k)}</section>`;
-    return `<section class="w"><div class="td"><button data-a="day" data-v="${k}" aria-label="Edit today"><span class="px" style="${tint(e.m)}">${e.m}</span><span><b>${WORDS[e.m]}</b><span class="sub">Today</span></span></button><button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star today">${ic('star')}</button></div>
+    return `<section class="w"><div class="td">${pip(e.m)}<button class="g" data-a="day" data-v="${k}" aria-label="Edit today. ${e.m}, ${WORDS[e.m]}"><span><b><span style="font-size:32px;margin-right:4px">${e.m}</span> ${WORDS[e.m]}</b><span class="sub">Today</span></span></button><button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star today">${ic('star')}</button></div>
       <button class="tb" data-a="day" data-v="${k}"><span class="pic">${e.p[0] ? `<img class="t" alt="" data-ph="${e.p[0]}">` : ic('plus')}</span><span class="clip ${n ? '' : 'add'}">${n ? esc(n) : e.p[0] ? 'Add a short brief' : 'Add a picture and a short brief'}</span></button></section>`;
   }],
   month: ['Month', 'Your moods, month by month', () => {
@@ -663,8 +728,8 @@ let fresh = null; // { k: day, m: mood, p: new picture, n: brief, past: editing 
 function checkIn() {
   const k = today(); if (get(k).m != null || stack.length) return;
   fresh = { k, m: null, p: null, n: get(k).n };
-  sheet({ title: 'How was today?', kind: 'new', left: 'Not now', right: 'Save', onClose: () => { fresh = null; }, onRight: saveNew,
-    body: () => `${dial('new', fresh.m)}<section class="card">${picture('new', fresh.p ? null : get(fresh.k).p[0], fresh.p && fresh.p.thumb)}${brief('new', fresh.n)}</section>` });
+  sheet({ title: 'Today', kind: 'new', left: 'Not now', right: 'Save', onClose: () => { fresh = null; }, onRight: saveNew,
+    body: () => `${mate('new', fresh.m)}${dial('new', fresh.m)}<section class="card">${picture('new', fresh.p ? null : get(fresh.k).p[0], fresh.p && fresh.p.thumb)}${brief('new', fresh.n)}</section>` });
   canSave();
 }
 // Earlier days are changed on a copy, and only saved after a yes.
@@ -678,7 +743,7 @@ async function savePast() {
   const f = fresh, e = get(f.k), w = [f.m !== e.m && 'rating', f.p && 'picture', f.n.trim() !== e.n.trim() && 'brief'].filter(Boolean);
   if (!w.length) return close();
   if (!await sure(f.k, `The ${w.join(' and ').replace(' and ', w.length > 2 ? ', ' : ' and ')} will be ${shown(e) ? 'changed' : 'added'}.`) || fresh !== f) return;
-  await saveNew(); toast('Changes saved');
+  await saveNew(); play('done'); toast('Changes saved');
 }
 const sure = (k, msg) => k === today() ? true : ask(`Change ${dayName(k)}?`, msg, 'Change', false);
 const canSave = () => { const o = stack.at(-1); if (o && o.kind === 'new') o.el.querySelector('[data-a=sheetRight]').disabled = fresh.m == null && !fresh.past; };
@@ -690,7 +755,7 @@ async function saveNew() {
   const f = fresh; if (!f || (f.m == null && !f.past) || f.busy) return; f.busy = true;
   edit(f.k, e => { e.m = f.m; e.n = f.n.trim(); });
   if (f.p) try { await setPicture(f.k, f.p); } catch { toast('Rating saved, but the picture didn’t fit on this iPhone'); }
-  ui.pop = f.k; if (fresh === f) close();
+  ui.pop = f.k; if (fresh === f) close(); if (!f.past && f.k === today()) celebrate(f.m);
 }
 const widgetSheet = () => sheet({ title: 'Home widgets', full: true, body: () => { const on = S.set.widgets, off = WIDGETS.filter(w => !on.includes(w));
   return `<p class="sec">On your Home tab</p><div class="card flush">${on.map((w, i) => `<div class="row"><span class="g">${W[w][0]}<small>${W[w][1]}</small></span><button class="ib" style="margin:-6px" data-a="wMove" data-k="${w}" data-v="-1" aria-label="Move ${W[w][0]} up" ${i ? '' : 'disabled'}>${ic('upa')}</button><button class="ib" style="margin:-6px" data-a="wMove" data-k="${w}" data-v="1" aria-label="Move ${W[w][0]} down" ${i < on.length - 1 ? '' : 'disabled'}>${ic('dna')}</button><button class="ib" style="margin:-6px;color:var(--red)" data-a="wOff" data-v="${w}" aria-label="Remove ${W[w][0]}">${ic('minus')}</button></div>`).join('') || '<div class="row sub">No widgets. Add one below.</div>'}</div>` +
@@ -781,7 +846,7 @@ function settings() {
     <p class="sec">Appearance</p>${seg('theme', [['auto','Automatic'],['light','Light'],['dark','Dark']], S.set.theme)}
     <div class="looks">${Object.entries(LOOKS).map(([id, L]) => { const c = L[document.documentElement.hasAttribute('data-dark') ? 2 : 1]; return `<button data-a="look" data-v="${id}" class="${id === S.set.look ? 'on' : ''}" aria-pressed="${id === S.set.look}"><span style="background:${c[1]}">${[7,5,8,4,6,9,3,7,10,6,8,5].map(m => `<i style="background:${colors()[m]}"></i>`).join('')}</span>${L[0]}</button>`; }).join('')}</div>
     <p class="sec">Mood colors</p><div class="card flush">${[...Object.entries(PALETTES), ['custom', ['Custom', S.set.custom]]].map(([id, [n, c]]) => `<button class="row" data-a="palette" data-v="${id}" aria-pressed="${id === S.set.palette}"><span class="g">${n}</span><span class="sw">${c.map(h => `<i style="background:${h}"></i>`).join('')}</span><span style="color:var(--accent);${id === S.set.palette ? '' : 'visibility:hidden'}">${ic('check')}</span></button>`).join('')}${S.set.palette === 'custom' ? `<button class="row" data-a="customColors"><span class="g">Edit custom colors</span>${chev}</button>` : ''}</div>
-    <p class="sec">Journal</p><div class="card flush"><button class="row" data-a="widgets"><span class="g">Home widgets</span><span class="v">${S.set.widgets.length}</span>${chev}</button></div>
+    <p class="sec">Journal</p><div class="card flush"><button class="row" data-a="sound" role="switch" aria-checked="${S.set.sound}"><span class="g">Sound effects</span><span class="v">${S.set.sound ? 'On' : 'Off'}</span></button><button class="row" data-a="widgets"><span class="g">Home widgets</span><span class="v">${S.set.widgets.length}</span>${chev}</button></div>
     <p class="sec">Privacy</p><div class="card flush"><button class="row" data-a="pin"><span class="g">Passcode lock</span><span class="v">${S.set.pin ? 'On' : 'Off'}</span>${chev}</button></div><p class="foot">Asks for a 4-digit code when the app opens and after a minute away. It keeps casual eyes out; it doesn’t encrypt your data.</p>
     <p class="sec">Backup</p><div class="card flush"><button class="row" data-a="export"><span class="g">Export backup</span>${chev}</button><button class="row" data-a="import"><span class="g">Restore from backup</span>${chev}</button></div><p class="foot">Everything is stored only on this iPhone. Deleting the app from your Home Screen deletes your journal, so export a backup now and then.</p>
     <p class="sec">Try it out</p><div class="card flush"><button class="row" data-a="${DEMO ? 'sampleOff' : 'sampleOn'}"><span class="g">${DEMO ? 'Leave sample data' : 'Try with sample data'}</span>${chev}</button></div><p class="foot">${DEMO ? 'You’re looking at made-up days. Leaving deletes them and brings your own journal back.' : 'Opens two years of made-up days and pictures so you can try everything. Your own journal is kept separately and comes back when you leave.'}</p>
@@ -872,9 +937,11 @@ const A = {
   tip() { S.set.tip = true; save(); render(); },
   clearMood(_, el) { setMood(el.dataset.k, null); }, step(v, el) { const k = el.dataset.k, m = k === 'new' ? fresh.m : get(k).m; setMood(k, m == null ? 5 : Math.max(0, Math.min(10, m + +v))); },
   sampleOn, sampleOff,
+  sound() { S.set.sound = !S.set.sound; save(); redraw(); play('star'); },
+  pet(_, el) { hop(el); play('pet'); },
   peek(k) { ui.sel = ui.sel === k ? null : k; render(); if (ui.sel) { const d = $('.dv'); d && d.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
   edit: k => editDay(k),
-  async star(_, el) { const k = el.dataset.k; if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(el.dataset.k, e => { e.b = !e.b; }); stack.length ? redraw() : render(); },
+  async star(_, el) { const k = el.dataset.k; if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(el.dataset.k, e => { e.b = !e.b; }); play(get(k).b ? 'star' : 'off'); stack.length ? redraw() : render(); },
   widgets: widgetSheet,
   wOff(v) { S.set.widgets = S.set.widgets.filter(w => w !== v); save(); redraw(); }, wOn(v) { S.set.widgets.push(v); save(); redraw(); },
   wMove(v, el) { const l = S.set.widgets, i = l.indexOf(el.dataset.k), j = i + +v; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; save(); redraw(); },
@@ -887,9 +954,9 @@ const A = {
     const d = document.createElement('div'); d.id = 'photo';
     d.innerHTML = `<div><button class="ib" aria-label="Close">${ic('x')}</button><b>${fmt(k, { day: 'numeric', month: 'long', year: 'numeric' })}</b><button class="ib ${get(k).b ? 'on' : ''}" aria-pressed="${get(k).b}" aria-label="Star this day">${ic('star')}</button></div><img alt="Photo from ${fmt(k, { day: 'numeric', month: 'long', year: 'numeric' })}"><div><button class="ib" style="width:auto;padding:0 10px">Open day</button><p class="clip">${esc(get(k).n.trim())}</p><button class="ib" aria-label="Delete picture">${ic('bin')}</button></div>`;
     d.querySelector('img').src = p.full; const [x, st, open, bin] = d.querySelectorAll('button');
-    st.onclick = async () => { if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(k, e => { e.b = !e.b; }); st.classList.toggle('on', get(k).b); st.setAttribute('aria-pressed', get(k).b); refresh(); };
+    st.onclick = async () => { if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(k, e => { e.b = !e.b; }); play(get(k).b ? 'star' : 'off'); st.classList.toggle('on', get(k).b); st.setAttribute('aria-pressed', get(k).b); refresh(); };
     x.onclick = () => d.remove(); open.onclick = () => { d.remove(); openDay(k); };
-    bin.onclick = async () => { if (await ask('Delete this picture?', 'It will be removed from this day.', 'Delete', true)) { edit(k, e => { e.p = e.p.filter(i => i !== id); }); dropPhotos([id]); d.remove(); refresh(); } };
+    bin.onclick = async () => { if (await ask('Delete this picture?', 'It will be removed from this day.', 'Delete', true)) { edit(k, e => { e.p = e.p.filter(i => i !== id); }); dropPhotos([id]); play('off'); d.remove(); refresh(); } };
     document.body.append(d);
   },
   theme(v) { S.set.theme = v; save(); look(); redraw(); }, look(v) { S.set.look = v; save(); look(); redraw(); }, palette(v) { S.set.palette = v; save(); redraw(); },
@@ -922,15 +989,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ask')
 const bump = el => { el.classList.remove('bump'); void el.getBoundingClientRect(); el.classList.add('bump'); };
 function preview(k, m) { // show a mood everywhere it is on screen, without redrawing
   document.querySelectorAll(`.strip[data-k="${k}"] button`).forEach((b, i) => { b.classList.toggle('on', i === m); b.setAttribute('aria-pressed', i === m); });
-  document.querySelectorAll(`[data-mood="${k}"]`).forEach(l => { const p = l.firstElementChild; p.style.cssText = tint(m); p.textContent = m ?? ''; l.lastElementChild.textContent = m == null ? 'How is today?' : WORDS[m]; if (m != null) bump(p); });
+  document.querySelectorAll(`[data-mate="${k}"]`).forEach(l => { l.firstElementChild.innerHTML = pipArt(m); l.lastElementChild.textContent = m == null ? asks() : k === 'new' ? reacts(m) : `${m}, ${WORDS[m]}`; });
   document.querySelectorAll(`.dial[data-k="${k}"]`).forEach(d => {
     d.querySelectorAll('path').forEach((p, i) => { p.classList.toggle('in', m != null && i <= m); p.classList.toggle('on', i === m); });
-    const b = d.querySelector('b'); b.textContent = m ?? ''; if (m != null) bump(b); d.querySelector('.mid span').textContent = m == null ? 'Slide around the arc' : WORDS[m];
+    const b = d.querySelector('b'); b.textContent = m ?? ''; if (m != null) bump(b); d.querySelector('.mid span').textContent = m == null ? 'Slide to rate' : WORDS[m];
     m == null ? d.removeAttribute('aria-valuenow') : d.setAttribute('aria-valuenow', m); d.setAttribute('aria-valuetext', m == null ? 'Not set' : `${m}, ${WORDS[m]}`);
     d.nextElementSibling.querySelector('.link').style.visibility = m == null ? 'hidden' : '';
   });
 }
-function setMood(k, m, shown) { if (k === 'new') { fresh.m = m; if (!shown) preview(k, m); return canSave(); } if (k !== today()) return refresh(); edit(k, x => { x.m = m; }); if (!shown) preview(k, m); if (!stack.length) { ui.pop = m == null ? null : k; renderSoon(); } }
+function setMood(k, m, shown) { if (!shown && m != null) play('tick', m); if (k === 'new') { fresh.m = m; if (!shown) preview(k, m); return canSave(); } if (k !== today()) return refresh(); const first = get(k).m == null && m != null; edit(k, x => { x.m = m; }); if (first) celebrate(m); if (!shown) preview(k, m); if (!stack.length) { ui.pop = m == null ? null : k; renderSoon(); } }
 let sliding = null;
 function pick(e, el, start) {
   const r = el.getBoundingClientRect();
@@ -944,9 +1011,9 @@ function pick(e, el, start) {
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest && e.target.closest('.strip,.dial'); if (!el || !e.isPrimary) return;
   const m = pick(e, el, true); if (m == null) return;
-  sliding = { el, k: el.dataset.k, m }; clearTimeout(late); try { el.setPointerCapture(e.pointerId); } catch {} preview(sliding.k, m);
+  sliding = { el, k: el.dataset.k, m }; clearTimeout(late); try { el.setPointerCapture(e.pointerId); } catch {} preview(sliding.k, m); play('tick', m);
 });
-document.addEventListener('pointermove', e => { if (!sliding || !e.isPrimary) return; const m = pick(e, sliding.el); if (m !== sliding.m && !(sliding.el.matches('.dial') && Math.abs(m - sliding.m) > 6)) preview(sliding.k, sliding.m = m); });
+document.addEventListener('pointermove', e => { if (!sliding || !e.isPrimary) return; const m = pick(e, sliding.el); if (m !== sliding.m && !(sliding.el.matches('.dial') && Math.abs(m - sliding.m) > 6)) { preview(sliding.k, sliding.m = m); play('tick', m); } });
 document.addEventListener('pointerup', e => { if (!sliding || !e.isPrimary) return; const { k, m } = sliding; sliding = null; setMood(k, m, true); });
 document.addEventListener('pointercancel', () => { if (!sliding) return; const { k } = sliding; sliding = null; preview(k, k === 'new' ? fresh && fresh.m : get(k).m); });
 document.addEventListener('click', e => { const b = e.target.closest('.strip [data-m]'); if (b && e.detail === 0) setMood(b.parentElement.dataset.k, +b.dataset.m); }); // keyboard and VoiceOver
@@ -968,8 +1035,8 @@ $('#pickPhoto').addEventListener('change', async e => {
   const f = e.target.files[0], k = ui.day, mine = fresh; e.target.value = ''; if (!f) return;
   try {
     const p = await shrink(f);
-    if (mine) { if (fresh === mine) { mine.p = p; redraw(); } return; }
-    if (k !== today()) return; await setPicture(k, p); toast('Picture saved');
+    if (mine) { if (fresh === mine) { mine.p = p; redraw(); play('pic'); } return; }
+    if (k !== today()) return; await setPicture(k, p); play('pic'); toast('Picture saved');
   } catch (err) { toast(err && err.name === 'QuotaExceededError' ? 'No storage left for pictures' : 'That picture couldn’t be added'); }
   refresh();
 });
