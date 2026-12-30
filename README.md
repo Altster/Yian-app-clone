@@ -13,3 +13,7 @@ Each day is one rating from 0 to 10, one picture and a short brief. Ratings, bri
 ## Daily reminder
 
 `.github/workflows/reminder.yml` sends one notification a day between 5 and 8 pm in the phone's time zone. To set it up, open Settings, Daily reminder in the Home Screen app and add the setup key as a repository secret named `REMINDER`. Never commit the key: it can send notifications to the phone. The reminder carries no journal data.
+
+## Sample data
+
+Settings, Try with sample data opens made-up days, pictures and events. It uses its own storage (`moodJournal.sample` and the `moodJournalSample` picture database), so the real journal is never touched, and leaving deletes it.
