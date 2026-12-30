@@ -142,6 +142,12 @@ img.t{width:100%;height:100%;object-fit:cover;display:block}
 .year .st{width:11px;height:11px}
 .year button{transition:none;opacity:1}
 .year .now i{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--ink)}
+.dv{scroll-margin:0 0 calc(var(--sb) + 104px);border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.dv .btn,.sb .dv .btn{margin:14px 0 0}
+.sb .dv{border:0;margin:0 0 4px;padding:16px;background:var(--card);border-radius:var(--r3)}
+.dv .txt{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dv .big1{display:block;width:100%;aspect-ratio:16/10;border-radius:var(--r2);overflow:hidden;margin-top:14px;background:var(--empty)}
+.month .sel .px{box-shadow:0 0 0 2px var(--card),0 0 0 4.5px var(--accent)}
 /* days still to come are hollow */
 .fut:disabled{opacity:1}
 .year .fut i,.month .fut .px,.pm button.fut{background:none;box-shadow:inset 0 0 0 1.5px var(--empty)}
@@ -457,7 +463,7 @@ async function shrink(file) {
 
 /* ---------- views ---------- */
 const yearTab = () => Math.max(2027, +today().slice(0, 4)); // the year the calendar tab is named after
-const ui = { tab: 'home', day: today(), seen: today(), month: today(), year: yearTab(), yv: 'pixels', tl: 'entries', per: 'month', stat: today(), scroll: {}, pop: null, dir: 0 };
+const ui = { tab: 'home', day: today(), seen: today(), month: today(), year: yearTab(), yv: 'pixels', tl: 'entries', per: 'month', stat: today(), sel: null, scroll: {}, pop: null, dir: 0 };
 const gear = `<button class="ib" data-a="settings" aria-label="Settings">${ic('gear')}</button>`;
 const head = (t, btns = '') => `<header class="head"><div><h1>${t}</h1></div>${btns}${gear}</header>`;
 const seg = (act, items, cur) => `<div class="seg" data-seg="${act}" style="--n:${items.length};--i:${items.findIndex(x => x[0] === cur)}"><span class="th"></span>${items.map(([v, l]) => `<button data-a="${act}" data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
@@ -465,11 +471,19 @@ const nav = (what, label, prev, next) => `<div class="nav"><button class="ib" da
 const slide = what => ui.dir && ui.moved === what ? (ui.dir > 0 ? 'sl' : 'sr') : '';
 const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const moods = (from, to) => keys().filter(k => k >= from && k <= to && get(k).m != null);
-const dayAttrs = (k, t) => { const v = get(k).m, f = k > t; return `data-a="day" data-v="${k}" ${f ? 'disabled' : ''} class="${f ? 'fut' : ''} ${k === t ? 'now' : ''} ${k === ui.pop ? 'pop' : ''}" aria-label="${fmt(k, { weekday: 'long', day: 'numeric', month: 'long' })}${v != null ? ', mood ' + v : f ? '' : ', not rated'}${get(k).b ? ', starred' : ''}"`; };
+const dayAttrs = (k, t, act = 'day') => { const v = get(k).m, f = k > t; return `data-a="${act}" data-v="${k}" ${f ? 'disabled' : ''} class="${f ? 'fut' : ''} ${k === t ? 'now' : ''} ${k === ui.pop ? 'pop' : ''} ${act === 'peek' && k === ui.sel ? 'sel' : ''}" aria-label="${fmt(k, { weekday: 'long', day: 'numeric', month: 'long' })}${v != null ? ', mood ' + v : f ? '' : ', not rated'}${get(k).b ? ', starred' : ''}"`; };
 
 /* pieces shared by Home, the day sheet and the check-in popup */
-const picture = (k, id, thumb) => `<div class="picrow"><button class="pic" data-a="${id ? 'photo' : 'addPhoto'}" data-k="${k}" ${id ? `data-v="${id}"` : ''} aria-label="${id ? 'Open' : thumb ? 'Change' : 'Add'} the picture">${id ? `<img class="t" alt="" data-ph="${id}">` : thumb ? `<img class="t" alt="" src="${thumb}">` : ic('plus')}</button><div><b>Picture of the day</b><button class="link" style="margin:0 -10px" data-a="addPhoto" data-k="${k}">${id || thumb ? 'Change' : 'Add a picture'}</button></div></div>`;
+const picture = (k, id, thumb) => `<div class="picrow"><button class="pic" data-a="${id && k !== 'new' ? 'photo' : 'addPhoto'}" data-k="${k}" ${id ? `data-v="${id}"` : ''} aria-label="${id && k !== 'new' ? 'Open' : id || thumb ? 'Change' : 'Add'} the picture">${id ? `<img class="t" alt="" data-ph="${id}">` : thumb ? `<img class="t" alt="" src="${thumb}">` : ic('plus')}</button><div><b>Picture of the day</b><button class="link" style="margin:0 -10px" data-a="addPhoto" data-k="${k}">${id || thumb ? 'Change' : 'Add a picture'}</button></div></div>`;
 const brief = (k, v) => `<textarea class="brief" data-i="brief" data-k="${k}" rows="2" maxlength="280" enterkeyhint="done" aria-label="Short brief of what you did" placeholder="Short brief of what you did">${esc(v)}</textarea>`;
+const dayName = (k, o = {}) => fmt(k, { weekday: 'short', day: 'numeric', month: 'short', ...(k.slice(0, 4) !== today().slice(0, 4) ? { year: 'numeric' } : {}), ...o });
+// A day to look at, not to change. Editing is a separate step.
+function dayView(k, dated) {
+  const e = get(k), n = e.n.trim(), any = shown(e);
+  return `<div class="dv"><div class="td"><button data-a="edit" data-v="${k}" disabled style="opacity:1"><span class="px" style="${tint(e.m)}">${e.m ?? ''}</span><span><b>${e.m == null ? 'Not rated' : WORDS[e.m]}</b>${dated ? `<span class="sub">${dayName(k)}</span>` : ''}</span></button>${any ? `<button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star this day">${ic('star')}</button>` : ''}</div>
+    ${e.p.map(p => `<button class="big1" data-a="photo" data-v="${p}" data-k="${k}" aria-label="Open picture"><img class="t" alt="" data-ph="${p}"></button>`).join('')}${n ? `<p class="txt">${esc(n)}</p>` : ''}
+    <button class="btn soft" data-a="edit" data-v="${k}">${any ? 'Edit' : 'Fill in this day'}</button></div>`;
+}
 const strip = k => { const m = get(k).m; return `<div class="mline" data-mood="${k}"><span class="px" style="${tint(m)}">${m ?? ''}</span><b>${m == null ? 'How is today?' : WORDS[m]}</b></div><div class="strip" data-k="${k}" role="group" aria-label="Mood from 0 to 10">${WORDS.map((w, i) => `<button data-m="${i}" class="${m === i ? 'on' : ''}" aria-pressed="${m === i}" aria-label="${i}, ${w}" style="${tint(i)}">${i}</button>`).join('')}</div>`; };
 const arc = i => { const p = a => { const r = a * Math.PI / 180; return `${(150 + 122 * Math.cos(r)).toFixed(2)} ${(146 + 122 * Math.sin(r)).toFixed(2)}`; }, a = 149 + i * 22; return `M${p(a + 1.6)}A122 122 0 0 1 ${p(a + 20.4)}`; };
 const dial = (k, m = get(k).m) => { return `<div class="dial" data-k="${k}" role="slider" tabindex="0" aria-label="Mood" aria-valuemin="0" aria-valuemax="10" ${m != null ? `aria-valuenow="${m}" aria-valuetext="${m}, ${WORDS[m]}"` : 'aria-valuetext="Not set"'}><svg viewBox="0 0 300 226" aria-hidden="true">${colors().map((c, i) => `<path d="${arc(i)}" stroke="${c}" class="${m != null && i <= m ? 'in' : ''} ${i === m ? 'on' : ''}"/>`).join('')}</svg><div class="mid"><b>${m ?? ''}</b><span>${m == null ? 'Slide around the arc' : WORDS[m]}</span></div></div>
@@ -485,8 +499,8 @@ const W = {
   month: ['Month', 'Your moods, month by month', () => {
     const t = today(), d = dateOf(ui.month), y = d.getFullYear(), m = d.getMonth(), p = `${y}-${pad(m + 1)}-`, off = (new Date(y, m, 1).getDay() + 6) % 7;
     let g = ORDER.map(i => `<span>${DAY[i][0]}</span>`).join('') + '<span></span>'.repeat(off);
-    for (let r = 1; r <= dim(y, m); r++) { const k = p + pad(r); g += `<button ${dayAttrs(k, t)}><span class="px" style="${tint(get(k).m)}">${r}${star(k)}</span></button>`; }
-    return `<section class="w">${nav('month', `${fmt(p + '01', { month: 'long' })} ${y}`, true, p.slice(0, 7) < t.slice(0, 7))}<div class="month ${slide('month')}">${g}</div></section>`;
+    for (let r = 1; r <= dim(y, m); r++) { const k = p + pad(r); g += `<button ${dayAttrs(k, t, 'peek')}><span class="px" style="${tint(get(k).m)}">${r}${star(k)}</span></button>`; }
+    return `<section class="w">${nav('month', `${fmt(p + '01', { month: 'long' })} ${y}`, true, p.slice(0, 7) < t.slice(0, 7))}<div class="month ${slide('month')}">${g}</div>${ui.sel && ui.sel.startsWith(p) ? dayView(ui.sel, true) : ''}</section>`;
   }],
   pics: ['Pictures', 'Your latest pictures of the day', () => { const ps = keys().reverse().flatMap(k => get(k).p.slice(0, 1).map(p => [k, p])).slice(0, 12); return `<section class="w"><div class="wh"><h2>Pictures</h2></div>${ps.length ? `<div class="ph">${ps.map(([k, p]) => `<button data-a="photo" data-v="${p}" data-k="${k}" aria-label="Picture from ${fmt(k, { day: 'numeric', month: 'long' })}"><img class="t" alt="" data-ph="${p}"></button>`).join('')}</div>` : '<p class="sub">Pictures you add to your days collect here.</p>'}</section>`; }],
   back: ['Looking back', 'Your day a week, a month and a year ago', () => { const b = lookBack(); return `<section class="w"><div class="wh" style="margin-bottom:0"><h2>Looking back</h2></div>${b.length ? b.map(([k, l]) => dayRow(k, l)).join('') : '<p class="sub">Entries from a week, a month and a year ago show up here.</p>'}</section>`; }]
@@ -640,12 +654,12 @@ function openDay(k) {
   sheet({ title: 'Day', kind: 'day', onClose: () => { ui.pop = get(ui.day).m != null ? ui.day : null; }, body: () => {
     const k = ui.day, e = get(k), t = today();
     return `<div class="nav" style="margin-bottom:0"><button class="ib" data-a="dayBy" data-v="-1" aria-label="Previous day">${ic('left')}</button><span style="font-size:17px">${k === t ? 'Today, ' : k === add(t, -1) ? 'Yesterday, ' : ''}${fmt(k, { weekday: 'short', day: 'numeric', month: 'short', ...(k.slice(0, 4) !== t.slice(0, 4) ? { year: 'numeric' } : {}) })}</span><button class="ib" data-a="dayBy" data-v="1" aria-label="Next day" ${k < t ? '' : 'disabled'}>${ic('right')}</button></div>
-      ${dial(k)}<button class="btn soft starb ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}">${ic('star')}${e.b ? 'Starred' : 'Star this day'}</button>
-      <section class="card">${picture(k, e.p[0])}${brief(k, e.n)}</section>${e.p.length > 1 ? `<section class="card"><div class="ct">More pictures</div><div class="ph">${e.p.slice(1).map(p => `<button data-a="photo" data-v="${p}" data-k="${k}" aria-label="Open picture"><img class="t" alt="" data-ph="${p}"></button>`).join('')}</div></section>` : ''}`; } });
+      ${k !== t ? dayView(k) : `${dial(k)}<button class="btn soft starb ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}">${ic('star')}${e.b ? 'Starred' : 'Star this day'}</button>
+      <section class="card">${picture(k, e.p[0])}${brief(k, e.n)}</section>${e.p.length > 1 ? `<section class="card"><div class="ct">More pictures</div><div class="ph">${e.p.slice(1).map(p => `<button data-a="photo" data-v="${p}" data-k="${k}" aria-label="Open picture"><img class="t" alt="" data-ph="${p}"></button>`).join('')}</div></section>` : ''}`}`; } });
 }
 
 /* ---------- check-in popup: today's rating, picture and brief ---------- */
-let fresh = null; // { k: day, m: mood, p: new picture, n: brief }, saved only when Save is tapped
+let fresh = null; // { k: day, m: mood, p: new picture, n: brief, past: editing an earlier day }, saved only when Save is tapped
 function checkIn() {
   const k = today(); if (get(k).m != null || stack.length) return;
   fresh = { k, m: null, p: null, n: get(k).n };
@@ -653,13 +667,27 @@ function checkIn() {
     body: () => `${dial('new', fresh.m)}<section class="card">${picture('new', fresh.p ? null : get(fresh.k).p[0], fresh.p && fresh.p.thumb)}${brief('new', fresh.n)}</section>` });
   canSave();
 }
-const canSave = () => { const o = stack.at(-1); if (o && o.kind === 'new') o.el.querySelector('[data-a=sheetRight]').disabled = fresh.m == null; };
+// Earlier days are changed on a copy, and only saved after a yes.
+function editDay(k) {
+  if (k === today()) return openDay(k);
+  fresh = { k, m: get(k).m, p: null, n: get(k).n, past: true };
+  sheet({ title: `Edit ${dayName(k)}`, kind: 'new', left: 'Cancel', right: 'Save', onClose: () => { fresh = null; }, onRight: savePast,
+    body: () => `${dial('new', fresh.m)}<section class="card">${picture('new', fresh.p ? null : get(fresh.k).p[0], fresh.p && fresh.p.thumb)}${brief('new', fresh.n)}</section>` });
+}
+async function savePast() {
+  const f = fresh, e = get(f.k), w = [f.m !== e.m && 'rating', f.p && 'picture', f.n.trim() !== e.n.trim() && 'brief'].filter(Boolean);
+  if (!w.length) return close();
+  if (!await sure(f.k, `The ${w.join(' and ').replace(' and ', w.length > 2 ? ', ' : ' and ')} will be ${shown(e) ? 'changed' : 'added'}.`) || fresh !== f) return;
+  await saveNew(); toast('Changes saved');
+}
+const sure = (k, msg) => k === today() ? true : ask(`Change ${dayName(k)}?`, msg, 'Change', false);
+const canSave = () => { const o = stack.at(-1); if (o && o.kind === 'new') o.el.querySelector('[data-a=sheetRight]').disabled = fresh.m == null && !fresh.past; };
 async function setPicture(k, p) {
   await tx('readwrite', s => s.put(p)); thumbs.set(p.id, p.thumb);
   const old = get(k).p[0]; edit(k, e => { e.p = [p.id, ...e.p.slice(1)]; }); if (old) dropPhotos([old]);
 }
 async function saveNew() {
-  const f = fresh; if (!f || f.m == null || f.busy) return; f.busy = true;
+  const f = fresh; if (!f || (f.m == null && !f.past) || f.busy) return; f.busy = true;
   edit(f.k, e => { e.m = f.m; e.n = f.n.trim(); });
   if (f.p) try { await setPicture(f.k, f.p); } catch { toast('Rating saved, but the picture didn’t fit on this iPhone'); }
   ui.pop = f.k; if (fresh === f) close();
@@ -844,7 +872,9 @@ const A = {
   tip() { S.set.tip = true; save(); render(); },
   clearMood(_, el) { setMood(el.dataset.k, null); }, step(v, el) { const k = el.dataset.k, m = k === 'new' ? fresh.m : get(k).m; setMood(k, m == null ? 5 : Math.max(0, Math.min(10, m + +v))); },
   sampleOn, sampleOff,
-  star(_, el) { edit(el.dataset.k, e => { e.b = !e.b; }); stack.length ? redraw() : render(); },
+  peek(k) { ui.sel = ui.sel === k ? null : k; render(); if (ui.sel) { const d = $('.dv'); d && d.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
+  edit: k => editDay(k),
+  async star(_, el) { const k = el.dataset.k; if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(el.dataset.k, e => { e.b = !e.b; }); stack.length ? redraw() : render(); },
   widgets: widgetSheet,
   wOff(v) { S.set.widgets = S.set.widgets.filter(w => w !== v); save(); redraw(); }, wOn(v) { S.set.widgets.push(v); save(); redraw(); },
   wMove(v, el) { const l = S.set.widgets, i = l.indexOf(el.dataset.k), j = i + +v; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; save(); redraw(); },
@@ -857,7 +887,7 @@ const A = {
     const d = document.createElement('div'); d.id = 'photo';
     d.innerHTML = `<div><button class="ib" aria-label="Close">${ic('x')}</button><b>${fmt(k, { day: 'numeric', month: 'long', year: 'numeric' })}</b><button class="ib ${get(k).b ? 'on' : ''}" aria-pressed="${get(k).b}" aria-label="Star this day">${ic('star')}</button></div><img alt="Photo from ${fmt(k, { day: 'numeric', month: 'long', year: 'numeric' })}"><div><button class="ib" style="width:auto;padding:0 10px">Open day</button><p class="clip">${esc(get(k).n.trim())}</p><button class="ib" aria-label="Delete picture">${ic('bin')}</button></div>`;
     d.querySelector('img').src = p.full; const [x, st, open, bin] = d.querySelectorAll('button');
-    st.onclick = () => { edit(k, e => { e.b = !e.b; }); st.classList.toggle('on', get(k).b); st.setAttribute('aria-pressed', get(k).b); refresh(); };
+    st.onclick = async () => { if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(k, e => { e.b = !e.b; }); st.classList.toggle('on', get(k).b); st.setAttribute('aria-pressed', get(k).b); refresh(); };
     x.onclick = () => d.remove(); open.onclick = () => { d.remove(); openDay(k); };
     bin.onclick = async () => { if (await ask('Delete this picture?', 'It will be removed from this day.', 'Delete', true)) { edit(k, e => { e.p = e.p.filter(i => i !== id); }); dropPhotos([id]); d.remove(); refresh(); } };
     document.body.append(d);
@@ -883,7 +913,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 document.addEventListener('input', e => {
   const i = e.target.dataset.i, v = e.target.value; if (!i) return;
   if (i === 'color') { S.set.custom[+e.target.dataset.n] = v; saveSoon(); }
-  else if (i === 'brief') { const k = e.target.dataset.k; if (k === 'new') fresh.n = v; else edit(k, x => { x.n = v; }, true); }
+  else if (i === 'brief') { const k = e.target.dataset.k; if (k === 'new') fresh.n = v; else if (k === today()) edit(k, x => { x.n = v; }, true); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('.brief')) { e.preventDefault(); e.target.blur(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ask') && !$('#lock') && !$('#photo')) close(); });
@@ -900,7 +930,7 @@ function preview(k, m) { // show a mood everywhere it is on screen, without redr
     d.nextElementSibling.querySelector('.link').style.visibility = m == null ? 'hidden' : '';
   });
 }
-function setMood(k, m, shown) { if (k === 'new') { fresh.m = m; if (!shown) preview(k, m); return canSave(); } edit(k, x => { x.m = m; }); if (!shown) preview(k, m); if (!stack.length) { ui.pop = m == null ? null : k; renderSoon(); } }
+function setMood(k, m, shown) { if (k === 'new') { fresh.m = m; if (!shown) preview(k, m); return canSave(); } if (k !== today()) return refresh(); edit(k, x => { x.m = m; }); if (!shown) preview(k, m); if (!stack.length) { ui.pop = m == null ? null : k; renderSoon(); } }
 let sliding = null;
 function pick(e, el, start) {
   const r = el.getBoundingClientRect();
@@ -939,7 +969,7 @@ $('#pickPhoto').addEventListener('change', async e => {
   try {
     const p = await shrink(f);
     if (mine) { if (fresh === mine) { mine.p = p; redraw(); } return; }
-    await setPicture(k, p); toast('Picture saved');
+    if (k !== today()) return; await setPicture(k, p); toast('Picture saved');
   } catch (err) { toast(err && err.name === 'QuotaExceededError' ? 'No storage left for pictures' : 'That picture couldn’t be added'); }
   refresh();
 });
@@ -961,8 +991,8 @@ let away = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { away = Date.now(); flush(); return; }
   if (away && Date.now() - away > 60000) lock();
-  if (fresh && fresh.k !== today()) { fresh = { k: today(), m: null, p: null, n: get(today()).n }; if (get(fresh.k).m != null) close(); else { redraw(); canSave(); } }
-  const t = today(); if (t !== ui.seen) { ui.month = ui.stat = ui.seen = t; ui.year = yearTab(); if (!stack.length) { ui.day = t; render(); } }
+  if (fresh && !fresh.past && fresh.k !== today()) { fresh = { k: today(), m: null, p: null, n: get(today()).n }; if (get(fresh.k).m != null) close(); else { redraw(); canSave(); } }
+  const t = today(); if (t !== ui.seen) { ui.sel = null; ui.month = ui.stat = ui.seen = t; ui.year = yearTab(); if (!stack.length) { ui.day = t; render(); } else redraw(); }
   checkIn();
 });
 addEventListener('pagehide', flush);
