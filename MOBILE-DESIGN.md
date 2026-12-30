@@ -12,9 +12,11 @@ A private daily mood journal for one person, used one-handed on an iPhone. Plain
 - **Navigation:** Home, the year (named after the current year, 2027 at the earliest), Timeline and Stats, around a central Add button, because adding an entry is the core action. Settings sits behind the header icon. Days open as sheets with a visible Done.
 - **Calendar tab:** two views. Moods shows a whole year of pixels; Pictures shows one month per page, swiped sideways, because a year of pictures on one screen is too cluttered.
 - **Signature:** the pixel. Mood is always a rounded square in the mood palette, or an arc of them on the day sheet.
-- **Color:** one theme at a time from `LOOKS`. White cards on a visibly darker page, near-black text, and the accent as a solid fill on whatever is selected. Past days without a rating are filled gray; days to come are hollow. Only the Stats headline sits on a dark card. No gradients, no blur.
-- **Shape:** radii 8, 12 and 18.
-- **Type:** the system font. Titles 28, card titles 19, body 17, captions 14.
+- **Mood of the app:** a cottage room, not a dashboard. Home opens on Pip on a windowsill; the light outside is the time of day and the weather is today's mood. Drawn in flat SVG shapes in `room()`.
+- **Color:** one theme at a time from `LOOKS`. The default, Cottage, is painted sage walls, deep green and wood, with lamplight amber as the dark-mode accent. Near-black text, and the accent as a solid fill on whatever is selected. Past days without a rating are filled; days to come are hollow. No gradients, no blur.
+- **Surfaces:** content sits straight on the page, grouped by space and hairlines. Never a stack of rounded cards. Only the Stats headline and grouped rows in sheets have a surface. Pictures look like prints, with a pale border.
+- **Shape:** radii 8, 12 and 18; sheets 28.
+- **Type:** Young Serif (`fonts/`, OFL) for titles, big numbers and Pip. The system font for everything read or tapped at small sizes.
 - **Motion:** presses scale to 0.96; the segmented thumb, checkmarks and sheets move on springs or strong ease-out; a newly rated day pops once in the calendar. Only Pip moves on its own: a slow bob and a blink. Reduced motion turns it all off.
 - **Icons:** one line-icon set in `ICON`; filled means on.
 - **Offline:** always. No network requests beyond the app's own files.

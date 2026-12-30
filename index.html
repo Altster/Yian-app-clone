@@ -11,20 +11,23 @@
 <meta name="apple-mobile-web-app-title" content="Mood journal">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
-<meta name="theme-color" content="#dfe8f0">
+<meta name="theme-color" content="#f1f2ea">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-startup-image" href="icons/splash-light.png" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)">
 <link rel="apple-touch-startup-image" href="icons/splash-dark.png" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)">
+<link rel="preload" href="fonts/young-serif.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Young Serif";src:url(fonts/young-serif.woff2) format("woff2");font-display:swap}
 :root{
+  --serif:"Young Serif",ui-serif,Georgia,serif;
   --r1:8px;--r2:12px;--r3:18px;
-  --ink:#0a1218;--ink2:#3d4953;--ink3:#66727c;--line:rgba(20,40,60,.22);--fill:rgba(50,75,100,.13);--card:#fff;--red:#c4281c;
+  --ink:#17231f;--ink2:#46534c;--ink3:#6b776f;--line:rgba(30,60,48,.2);--fill:rgba(50,85,68,.12);--frame:#fdfaf0;--wood:#bf8a58;--wood2:#99693f;--card:#fff;--red:#c4281c;
   --spring:cubic-bezier(.34,1.4,.64,1);--out:cubic-bezier(.16,1,.3,1);--in:cubic-bezier(.4,0,1,1);
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
 }
-:root[data-dark]{--ink:#fff;--ink2:#c3cdd5;--ink3:#93a0aa;--line:rgba(200,220,240,.22);--fill:rgba(160,185,210,.2);--red:#ff7a70;color-scheme:dark}
+:root[data-dark]{--ink:#fbf8ef;--ink2:#c6d0c8;--ink3:#95a299;--line:rgba(220,240,228,.2);--fill:rgba(175,205,188,.17);--frame:#d8cfb8;--wood:#82603f;--wood2:#614429;--red:#ff7a70;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none}
 body,button,input,textarea,select{font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
@@ -48,6 +51,30 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .ib.on svg{fill:currentColor}
 .round{background:var(--fill);color:var(--ink);border-radius:50%}
 .st{width:12px;height:12px;fill:currentColor;display:block;flex:none}
+/* everything sits straight on the page; only the Stats headline and sheets have surfaces */
+#view{--card:var(--bg)}
+#view .card,#view .w,#view .yc:not(.main){background:none;padding:0;border-radius:0}
+#view .card{margin-bottom:22px}
+#view .ws{gap:30px}
+#view .yc{margin-bottom:18px}
+.head h1,.nav span,.yt b,.big,.say,.dial .mid b,.dial .mid span,.none b,.wh h2,#yay b,.td b,.sec,.tb .clip,.sh h2,#lock h2{font-family:var(--serif);font-weight:400;letter-spacing:0;font-synthesis:none}
+.sec{font-size:18px}
+.txt{line-height:1.5}.tb .clip{font-size:18px;line-height:1.45}
+#view .sec{padding-left:0}
+#view .strip{margin-top:4px}
+/* the room at the top of Home */
+.room{position:relative;margin:0 -16px 20px;padding:0 16px;height:300px;overflow:hidden;background:var(--tint)}
+.room>svg{position:absolute;inset:0;width:100%;height:100%}
+.room .head{position:relative;align-items:flex-start;padding-top:8px}
+.room h1{font-size:32px;line-height:1.05;color:var(--deep)}
+.room h1 small{display:block;font:600 15px/1.3 -apple-system,system-ui,sans-serif;margin-bottom:3px}
+.room .ib{color:var(--deep)}
+.room .mate{position:absolute;left:18px;bottom:17px;width:158px;margin:0;flex-direction:column-reverse;align-items:flex-start;gap:9px}
+.room .pip{width:104px;height:104px;margin-left:12px}
+.room .say{flex:none;max-width:100%;background:var(--bg);color:var(--ink);font-size:18px;padding:10px 13px}
+.room .say:before{left:44px;top:100%;margin:0;border:8px solid transparent;border-bottom:0;border-top-color:var(--bg)}
+.cl{animation:cl 60s linear infinite alternate}.rn{animation:rn .9s linear infinite}.tw{animation:tw 3s ease-in-out infinite}
+@keyframes cl{to{transform:translateX(38px)}}@keyframes rn{to{transform:translate(-6px,24px)}}@keyframes tw{50%{opacity:.35}}
 /* surfaces */
 .card{background:var(--card);border-radius:var(--r3);padding:16px;margin-bottom:14px}
 .card.flush{padding:0 0 0 16px;overflow:hidden}
@@ -88,23 +115,22 @@ button.row:active{opacity:.5}
 .td .px{width:64px;height:64px;font-size:30px;font-weight:800;flex:none}
 .td b{display:block;font-size:24px;line-height:1.15}
 .tb{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;text-align:left}
-.tb .pic{width:84px;height:84px}
+.tb .pic{width:104px;height:104px}
 .tb .clip{-webkit-line-clamp:4;flex:1}
 .tb .add{color:var(--accent);font-weight:600}
 /* mood */
 /* Pip, the companion */
-.pip{flex:none;width:72px;height:75px}
+.pip{flex:none;width:84px;height:84px}
 .pip svg{display:block;width:100%;height:100%;overflow:visible;animation:bob 3.2s ease-in-out infinite;transform-origin:50% 95%}
 .pip .ey{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}
 .pip.hop svg{animation:hop .7s var(--out)}
-.td .pip{width:64px;height:67px;margin-right:10px}
 .mate{display:flex;align-items:center;gap:16px;margin-bottom:14px;min-height:76px}
 .say{position:relative;flex:1;min-width:0;background:var(--fill);border-radius:var(--r2);padding:12px 14px;font-size:19px;font-weight:700;line-height:1.25}
 .say:before{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:var(--fill)}
 .sb>.mate{margin-bottom:4px}
 #yay{position:fixed;inset:0;z-index:35;display:grid;place-items:center;pointer-events:none;background:rgba(8,18,28,.45);animation:fade .2s;transition:opacity .25s}
 #yay>div{position:relative;width:270px;background:var(--card);border-radius:var(--r3);padding:26px 22px 22px;text-align:center;animation:pin .3s var(--spring)}
-#yay .pip{width:112px;height:117px;margin:0 auto 14px}
+#yay .pip{width:124px;height:124px;margin:0 auto 14px}
 #yay b,#yay .pip{position:relative;z-index:1}
 #yay b{display:block;font-size:21px;line-height:1.25}
 #yay i{position:absolute;left:50%;top:38%;width:12px;height:12px;border-radius:3.5px;opacity:0;animation:bit 1s var(--out) .1s}
@@ -207,7 +233,7 @@ img.t{width:100%;height:100%;object-fit:cover;display:block}
 .cols i{display:block;width:24px;border-radius:4px 4px 0 0;min-height:2px;background:var(--accent)}
 .colx{display:flex;gap:2px;font-size:13px;font-weight:600;color:var(--ink2);text-align:center;padding-top:4px}
 .colx span{flex:1;min-width:0}
-.demo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:var(--r2);min-height:44px;padding:0 4px 0 14px;margin:6px 0 4px;font-size:14px;font-weight:600}
+.demo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--fill);border-radius:var(--r2);min-height:44px;padding:0 4px 0 14px;margin:6px 0 4px;font-size:14px;font-weight:600}
 /* brief */
 .brief{display:block;width:100%;border:0;resize:none;outline:0;background:var(--fill);color:var(--ink);border-radius:var(--r2);padding:11px 13px;margin-top:12px;min-height:68px;line-height:1.35;field-sizing:content;max-height:180px}
 .brief::placeholder{color:var(--ink2);opacity:1}
@@ -224,22 +250,26 @@ img.t{width:100%;height:100%;object-fit:cover;display:block}
 .pm .im .st{color:#fff;filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000)}
 .pm .now:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2.5px var(--ink)}
 /* tab bar */
-#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:flex-end;background:var(--card);border-top:.5px solid var(--line);padding:4px 6px calc(var(--sb) + 2px);z-index:5}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:flex-end;background:var(--bg);border-top:.5px solid var(--line);padding:4px 6px calc(var(--sb) + 2px);z-index:5}
 #tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--ink2);min-height:50px}
 #tabs .on{color:var(--accent)}
 #tabs .on svg{animation:bump .3s var(--spring)}
-#tabs .plus{flex:0 0 74px;height:66px;margin:-16px 6px 2px;border-radius:var(--r3);background:var(--accent);color:var(--onaccent)}
+#tabs .plus{flex:0 0 74px;height:66px;margin:-16px 6px 2px;border-radius:24px;background:var(--accent);color:var(--onaccent)}
 #tabs .plus svg{animation:none;stroke-width:2.4}
 /* sheets */
 #sheets{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%);z-index:20;pointer-events:none}
 .scrim{position:absolute;inset:0;background:rgba(8,18,28,.45);pointer-events:auto;animation:fade .2s;transition:opacity .2s;opacity:1}
 .scrim:active{transform:none}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-width:600px;margin:0 auto;max-height:calc(100% - var(--st) - 10px);display:flex;flex-direction:column;background:var(--bg);border-radius:var(--r3) var(--r3) 0 0;pointer-events:auto;animation:up .36s var(--out)}
+.pic,.tb .pic{border:4px solid #fffdf6;box-shadow:0 1px 2px rgba(20,30,25,.25),0 6px 16px rgba(20,30,25,.14);border-radius:6px}
+.tb .pic{transform:rotate(-2.5deg)}
+.dv .big1{border:7px solid #fffdf6;border-bottom-width:22px;border-radius:6px;box-shadow:0 1px 2px rgba(20,30,25,.25),0 8px 22px rgba(20,30,25,.16)}
+.pic:has(.i){border:1.5px dashed var(--ink3);box-shadow:none;background:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:600px;margin:0 auto;max-height:calc(100% - var(--st) - 10px);display:flex;flex-direction:column;background:var(--bg);border-radius:28px 28px 0 0;pointer-events:auto;animation:up .36s var(--out)}
 .sheet.full{height:calc(100% - var(--st) - 10px)}
 .sheet.out{transform:translateY(100%)!important;transition:transform .2s var(--in);animation:none}
 .sh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 16px 6px;touch-action:none;position:relative}
 .sh:before{content:"";position:absolute;top:5px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--ink3);opacity:.5}
-.sh h2{font-size:17px;font-weight:600;text-align:center}
+.sh h2{font-size:19px;text-align:center}
 .sh button{color:var(--accent);min-height:44px}
 .sh button:last-child{font-weight:600;text-align:right}
 .sb{overflow-y:auto;padding:8px 16px calc(var(--sb) + 20px);flex:1;overscroll-behavior:contain;display:flex;flex-direction:column}
@@ -249,9 +279,9 @@ img.t{width:100%;height:100%;object-fit:cover;display:block}
 .row select,.row input[type=date]{text-align:right;color:var(--ink2);flex:0 1 auto;margin-left:auto}
 .row input[type=color]{width:44px;height:32px;border:0;background:none;padding:0}
 .sw{display:flex;gap:2px;width:120px}.sw i{flex:1;height:22px;border-radius:3px}
-.looks{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
-.looks button{text-align:center;font-size:13px;font-weight:600}
-.looks span{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:9px;border-radius:var(--r2);aspect-ratio:1;margin-bottom:5px;align-content:center}
+.looks{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
+.looks button{text-align:center;font-size:12px;font-weight:600}
+.looks span{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:7px;border-radius:var(--r2);aspect-ratio:1;margin-bottom:5px;align-content:center}
 .looks i{aspect-ratio:1;border-radius:3px}
 .looks .on span{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
 .prev{display:block;max-width:100%;max-height:58vh;margin:0 auto 16px;border-radius:var(--r3)}
@@ -342,6 +372,7 @@ const DEMO = (() => { try { return localStorage.getItem('moodJournal.demo') === 
 const STORE = DEMO ? 'moodJournal.sample' : 'moodJournal.v1';
 const WORDS = ['Awful','Very low','Low','Rough','Meh','Okay','Fine','Good','Great','Wonderful','Amazing'];
 const PALETTES = {
+  orchard: ['Orchard', ['#70405a','#94495a','#b75d57','#d27c58','#e6a066','#f0c57c','#dccf86','#aec380','#80ae88','#619f9b','#5f8ab4']],
   spectrum: ['Spectrum', ['#b03a42','#c14e40','#cf603c','#dd7440','#efa85d','#f5cf78','#dde18d','#84bd77','#7fb398','#7ba8b9','#789fdb']],
   daybreak: ['Daybreak', ['#3a3a6e','#4f4488','#6b4d99','#8a569f','#a9609b','#c66d90','#dd7d80','#ee9270','#f7aa64','#fbc462','#fddf72']],
   meadow: ['Meadow', ['#7d2e3b','#a8433f','#c96243','#dd8650','#e8ab63','#eccb7e','#d3cf7c','#abc472','#7fb36b','#549e68','#2f8763']],
@@ -350,6 +381,7 @@ const PALETTES = {
 };
 // Each theme: name, light and dark [page, card tint, inner panel, text on tint, accent, empty day, dark card]
 const LOOKS = {
+  cottage: ['Cottage', ['#f1f2ea','#c7d5bd','#e3e9da','#1f3d33','#2b604d','#d5dbcc'], ['#101a16','#263d33','#1c2c25','#e4f0e2','#f2bd63','#30473c','#1b2a23']],
   sky: ['Sky', ['#dfe8f0','#cadff1','#e4eff8','#123c54','#1f5d85','#c9d6e1'], ['#060b0f','#1b3446','#142735','#d3e8f7','#86c1e8','#2c4556','#16212a']],
   leaf: ['Leaf', ['#dfebdd','#c6e3c3','#e5f3e3','#173d20','#22632f','#c8d8c5'], ['#070c08','#203a25','#17291a','#d5edd6','#8dcf97','#30492f','#172119']],
   honey: ['Honey', ['#f3e7cb','#fadd9b','#fdf0d0','#4a3203','#744905','#e4d5b0'], ['#0d0a05','#40321a','#2d2412','#f8e6bd','#eebf62','#4b3f26','#231d12']],
@@ -369,7 +401,7 @@ const hex = s => /^#[0-9a-f]{6}$/i.test(s);
 // they are kept, and stay in backups, but are no longer shown.
 function clean(raw) {
   raw = obj(raw);
-  const s = { v: 4, entries: {}, dailies: [], tags: [], events: [], prompts: [], set: {} };
+  const s = { v: 5, entries: {}, dailies: [], tags: [], events: [], prompts: [], set: {} };
   for (const [k, e0] of Object.entries(obj(raw.entries))) {
     if (!isKey(k)) continue;
     const e = obj(e0);
@@ -382,14 +414,14 @@ function clean(raw) {
   s.tags = arr(raw.tags).map(obj).filter(t => isId(t.id) && t.name).map(t => ({ id: t.id, name: str(t.name, 40), topic: str(t.topic, 30) || 'Other' }));
   s.events = arr(raw.events).map(obj).filter(e => isId(e.id) && e.title && isKey(e.date)).map(e => ({ id: e.id, title: str(e.title, 80), emoji: str(e.emoji, 12), date: e.date, repeat: ['weekly','monthly','yearly'].includes(e.repeat) ? e.repeat : 'none' }));
   s.prompts = arr(raw.prompts).filter(p => typeof p === 'string' && p.trim()).map(p => p.slice(0, 200));
-  const t = obj(raw.set), pin = obj(t.pin);
+  const t = obj(raw.set), pin = obj(t.pin), old = !(raw.v >= 5);
   s.set = {
-    theme: ['light','dark'].includes(t.theme) ? t.theme : 'auto', look: Object.hasOwn(LOOKS, t.look) ? t.look : 'sky',
+    theme: ['light','dark'].includes(t.theme) ? t.theme : 'auto', look: Object.hasOwn(LOOKS, t.look) && !(old && t.look === 'sky') ? t.look : 'cottage',
     // Version 4 cut Home down to two widgets, so older layouts start again from there.
     widgets: raw.v >= 4 && Array.isArray(t.widgets) ? [...new Set(t.widgets)].filter(w => WIDGETS.includes(w)) : LAYOUT.slice(),
-    // Version 1 always stored its default palette, so move that default on to the new one.
-    palette: raw.v === 1 && t.palette === 'daybreak' ? 'spectrum' : t.palette === 'custom' || Object.hasOwn(PALETTES, t.palette) ? t.palette : 'spectrum',
-    custom: arr(t.custom).length === 11 && t.custom.every(hex) ? t.custom.slice() : PALETTES.spectrum[1].slice(),
+    // Defaults were stored like choices before version 5, so an old default moves on to the new one.
+    palette: old && ['daybreak','spectrum'].includes(t.palette) && !(raw.v > 1 && t.palette === 'daybreak') ? 'orchard' : t.palette === 'custom' || Object.hasOwn(PALETTES, t.palette) ? t.palette : 'orchard',
+    custom: arr(t.custom).length === 11 && t.custom.every(hex) ? t.custom.slice() : PALETTES.orchard[1].slice(),
     pin: typeof pin.salt === 'string' && typeof pin.hash === 'string' ? { salt: pin.salt, hash: pin.hash } : null, tip: !!t.tip, sound: t.sound !== false
   };
   return s;
@@ -502,14 +534,19 @@ function dayView(k, dated) {
 }
 /* ---------- Pip, the companion: a mood pixel with a face ---------- */
 function pipArt(m) {
-  const c = m == null ? 'var(--accent)' : colors()[m], k = m == null ? 'var(--onaccent)' : inkOn(c), l = m == null ? 'ask' : m < 3 ? 'sad' : m < 5 ? 'meh' : m < 7 ? 'ok' : m < 9 ? 'good' : 'top';
-  const mouth = { ask: '<ellipse cx="50" cy="66" rx="4.5" ry="5.5"/>', sad: '<path class="s" d="M40 71q10-10 20 0"/>', meh: '<path class="s" d="M42 68q8-5 16 0"/>', ok: '<path class="s" d="M42 65q8 4 16 0"/>', good: '<path class="s" d="M39 62q11 12 22 0"/>', top: '<path d="M37 60h26q-2 16-13 16t-13-16z"/>' }[l];
-  const eyes = l === 'top' ? '<path class="s" d="M28 51q7-10 14 0M58 51q7-10 14 0"/>' : `<g class="ey"><circle cx="35" cy="48" r="5.5"/><circle cx="65" cy="48" r="5.5"/></g>`;
-  return `<svg viewBox="0 0 100 104" aria-hidden="true"><style>.s{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}</style><g fill="${c}"><rect x="26" y="84" width="16" height="16" rx="6"/><rect x="58" y="84" width="16" height="16" rx="6"/><rect x="48" y="8" width="4" height="14"/><rect x="43" y="1" width="14" height="14" rx="4.5"/><rect x="10" y="18" width="80" height="74" rx="22"/></g><g fill="#e2566f" opacity=".5"><ellipse cx="24" cy="61" rx="6.5" ry="4.5"/><ellipse cx="76" cy="61" rx="6.5" ry="4.5"/></g><g fill="currentColor" style="color:${k}">${eyes}${mouth}${l === 'sad' ? '<path class="s" d="M27 39l11-5M73 39l-11-5"/>' : ''}</g></svg>`;
+  const c = m == null ? '#f0bf5f' : colors()[m], k = m == null ? '#17231f' : inkOn(c), l = m == null ? 'ask' : m < 3 ? 'sad' : m < 5 ? 'meh' : m < 7 ? 'ok' : m < 9 ? 'good' : 'top';
+  const S = 'fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"', shine = k.toLowerCase() === '#fff' || k.toLowerCase() === '#ffffff' ? '#17231f' : '#fff';
+  const mouth = { ask: '<ellipse cx="50" cy="70" rx="3.4" ry="4.2"/>', sad: `<path ${S} d="M43 73q7-7 14 0"/>`, meh: `<path ${S} d="M44 71q6-3 12 0"/>`, ok: `<path ${S} d="M44 68q6 4 12 0"/>`, good: `<path ${S} d="M42 67q8 9 16 0"/>`, top: '<path d="M41 65h18q-1 13-9 13t-9-13z"/>' }[l];
+  const eye = x => `<circle cx="${x}" cy="60" r="6.2"/><circle cx="${x + 2}" cy="57.6" r="2.1" fill="${shine}"/>`;
+  const eyes = l === 'top' ? `<path ${S} d="M25 62q6-9 12 0M63 62q6-9 12 0"/>` : `<g class="ey">${eye(31)}${eye(69)}</g>`, droop = l === 'sad' || l === 'meh';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g ${droop ? 'transform="rotate(16 50 30)"' : ''}><path d="M50 30Q49 20 51 13" fill="none" stroke="#4c7f55" stroke-width="3.4" stroke-linecap="round"/><path d="M51 15C40 17 33 11 32 3c11-1 18 4 19 12z" fill="#6ba36c"/><path d="M51 14c1-9 8-13 18-12 0 8-7 14-18 12z" fill="#89bd7c"/></g>
+    <g fill="${c}"><ellipse cx="36" cy="95" rx="9" ry="5"/><ellipse cx="64" cy="95" rx="9" ry="5"/><path d="M50 27c25 0 40 14 41 37 1 21-13 31-41 31S8 85 9 64c1-23 16-37 41-37z"/></g><ellipse cx="33" cy="39" rx="12" ry="5" fill="#fff" opacity=".28" transform="rotate(-24 33 39)"/>
+    <g fill="#e2566f" opacity=".42"><ellipse cx="21" cy="71" rx="6" ry="4"/><ellipse cx="79" cy="71" rx="6" ry="4"/></g><g fill="currentColor" style="color:${k}">${eyes}${mouth}${l === 'sad' ? `<path ${S} d="M25 50l9-4M75 50l-9-4"/>` : ''}</g></svg>`;
 }
 const pip = (m, cls = '') => `<button class="pip ${cls}" data-a="pet" aria-label="Pip, your companion">${pipArt(m)}</button>`;
 const asks = () => new Date().getHours() < 12 ? 'How is today going?' : ['How was your day?', 'Tell me about today.', 'What was today like?', 'How did today go?'][between('2026-01-01', today()) % 4];
 const reacts = m => m < 3 ? 'Oh no. What happened?' : m < 5 ? 'Hmm, a tricky one?' : m < 7 ? 'Okay! What did you do?' : m < 9 ? 'Nice! What made it good?' : 'Yay! Tell me everything!';
+const rests = m => m < 4 ? 'I’m here with you.' : m < 7 ? 'Thanks for today.' : m < 9 ? 'That was a good one.' : 'I’m still smiling!';
 const mateIn = (k, m) => `${pip(m)}<div class="say" aria-live="polite">${m == null ? asks() : k === 'new' ? reacts(m) : `${m}, ${WORDS[m]}`}</div>`;
 const mate = (k, m) => `<div class="mate" data-mate="${k}">${mateIn(k, m)}</div>`;
 const hop = el => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
@@ -519,6 +556,26 @@ function celebrate(m) { // Pip's thank-you once today is saved; quieter after a 
   d.innerHTML = `<div>${low ? '' : Array.from({ length: n }, (_, i) => `<i style="background:${colors()[i % 11]};--x:${Math.round(Math.cos(i / n * 6.283) * (150 + i % 3 * 22))}px;--y:${Math.round(Math.sin(i / n * 6.283) * (150 + i % 4 * 22))}px"></i>`).join('')}<div class="pip ${low ? '' : 'hop'}">${pipArt(m)}</div><b>${line}</b></div>`;
   $('#yay')?.remove(); document.body.append(d); play(low ? 'soft' : 'saved');
   setTimeout(() => { d.style.opacity = 0; }, 2000); setTimeout(() => d.remove(), 2300);
+}
+
+/* The room: Pip on the windowsill. Outside is the time of day, and the weather is today's mood. */
+function room(m) {
+  const h = new Date().getHours(), night = h < 6 || h >= 20, dusk = !night && h >= 17, dawn = h < 9 && !night, wet = m != null && m < 4, grey = m != null && m >= 4 && m < 6;
+  const sky = night ? '#26365a' : wet ? '#9fb1b8' : dusk ? '#f2b58a' : dawn ? '#f6d9b4' : grey ? '#c3d4d8' : '#a9d6e4', far = night ? '#33506a' : dusk ? '#b98a86' : wet ? '#7f9c96' : '#9cc4a4', mid = night ? '#2b4a4c' : dusk ? '#7f7f6c' : wet ? '#638577' : '#78ac7c', near = night ? '#213c36' : dusk ? '#566d55' : wet ? '#4c6f5c' : '#568f62';
+  const cloud = (x, y, o) => `<path class="cl" d="M${x} ${y}a11 11 0 0 1 20-7 14 14 0 0 1 26 4 9 9 0 0 1 3 18h-46a8 8 0 0 1-3-15z" fill="${night ? '#5b6b8c' : wet ? '#dbe3e4' : '#fff'}" opacity="${o}"/>`;
+  const tree = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M-2 0h4v12h-4z" fill="#6b4c35"/><path d="M0-34 13 4H-13z" fill="${night ? '#1b3630' : dusk ? '#40584a' : '#3f7a55'}"/></g>`;
+  return `<svg viewBox="0 0 393 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><clipPath id="win"><path d="M204 283V158a80 80 0 0 1 160 0v125z"/></clipPath></defs>
+    <path d="M196 283V158a88 88 0 0 1 176 0v125z" fill="var(--frame)"/><g clip-path="url(#win)"><path d="M200 70h170v220H200z" fill="${sky}"/>
+    ${night ? `<circle cx="322" cy="128" r="17" fill="#f6ecc6"/><circle cx="314" cy="123" r="15" fill="${sky}"/>${[[232,132],[256,108],[286,150],[345,170],[300,98],[226,170]].map(([x, y], i) => `<circle class="tw" style="animation-delay:${-i * .7}s" cx="${x}" cy="${y}" r="1.7" fill="#fff"/>`).join('')}` : wet || grey ? '' : `<circle cx="${dusk ? 262 : 318}" cy="${dusk ? 186 : 126}" r="20" fill="${dusk ? '#f7e0a0' : '#fbdf86'}"/>`}
+    ${m != null && m >= 9 ? ['#d9705f','#eeb05f','#f3db84','#8abd84','#6fa5c6'].map((c, i) => `<path d="M${196 + i * 5} 226a${82 - i * 5} ${82 - i * 5} 0 0 1 ${164 - i * 10} 0" fill="none" stroke="${c}" stroke-width="5" opacity=".8"/>`).join('') : ''}
+    ${cloud(214, 134, wet || grey ? 1 : .85)}${wet || grey ? cloud(268, 116, .9) + cloud(300, 150, .8) : cloud(290, 162, .6)}
+    <path d="M200 222q40-34 84-10t90-14v90H200z" fill="${far}"/><path d="M200 244q54-26 100-4t74-12v60H200z" fill="${mid}"/>${tree(238, 236, .7)}${tree(256, 241, .95)}${tree(345, 238, .8)}<path d="M200 264q70-20 174 0v30H200z" fill="${near}"/>
+    <g transform="translate(292 248) scale(.92)"><path d="M0 0h26v16H0z" fill="${night ? '#d9c9ad' : '#fbf3e0'}"/><path d="m-4 1 17-14L30 1z" fill="#b5574a"/><path d="M19-12h4v6h-4z" fill="#8f463d"/><path d="M4 5h6v6H4zM15 5h6v11h-6z" fill="${night || dusk ? '#ffd36f' : '#6d8c94'}"/></g>
+    ${wet ? `<g class="rn" stroke="#eef5f6" stroke-width="1.8" stroke-linecap="round" opacity=".75">${Array.from({ length: 34 }, (_, i) => { const x = 206 + i * 47 % 170, y = 50 + i * 71 % 230; return `<path d="M${x} ${y}l-2.5 10"/>`; }).join('')}</g>` : ''}</g>
+    <path d="M284 74v210M200 178h168" stroke="var(--frame)" stroke-width="6"/>
+    <path d="M0 283h393v17H0z" fill="var(--wood)"/><path d="M0 295h393v5H0z" fill="var(--wood2)"/>
+    <g transform="translate(346 283) scale(.94)"><path d="M0-52C-16-56-20-42-17-33-10-34-3-38 0-52zM2-60C16-68 27-56 24-42 14-42 4-48 2-60zM1-44c14-4 22 4 21 13-9 2-18-2-21-13z" fill="#5d9763"/><path d="M1-24V-52M1-30l14-14M1-28l-12-12" stroke="#3f7449" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M-15-26h32l-4 26h-24z" fill="#cf7a5a"/><path d="M-17-29h36v7h-36z" fill="#b9654a"/></g>
+    <g transform="translate(176 283)"><path d="M0-24h25v18q0 6-6 6H6q-6 0-6-6z" fill="#f4efe0"/><path d="M25-19q10 0 9 7t-10 6" fill="none" stroke="#f4efe0" stroke-width="3.4"/><path d="M0-15h25v4H0z" fill="#5f8ab4"/><path class="tw" d="M8-30q-4-5 0-9t0-9M17-30q-4-5 0-9t0-9" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/></g></svg>`;
 }
 
 /* ---------- sounds: made on the spot, no files ---------- */
@@ -549,7 +606,7 @@ function play(name, m) {
 // iPhone only allows sound after a touch, so wake it on the first one.
 ['touchend', 'click'].forEach(n => document.addEventListener(n, () => { if (!S || !S.set.sound) return; const a = audio(); if (a && a.state !== 'running') a.resume().catch(() => {}); }, { passive: true, capture: true }));
 
-const strip = k => { const m = get(k).m; return `${mate(k, m)}<div class="strip" data-k="${k}" role="group" aria-label="Mood from 0 to 10">${WORDS.map((w, i) => `<button data-m="${i}" class="${m === i ? 'on' : ''}" aria-pressed="${m === i}" aria-label="${i}, ${w}" style="${tint(i)}">${i}</button>`).join('')}</div>`; };
+const strip = k => { const m = get(k).m; return `<div class="strip" data-k="${k}" role="group" aria-label="Mood from 0 to 10">${WORDS.map((w, i) => `<button data-m="${i}" class="${m === i ? 'on' : ''}" aria-pressed="${m === i}" aria-label="${i}, ${w}" style="${tint(i)}">${i}</button>`).join('')}</div>`; };
 const arc = i => { const p = a => { const r = a * Math.PI / 180; return `${(150 + 122 * Math.cos(r)).toFixed(2)} ${(146 + 122 * Math.sin(r)).toFixed(2)}`; }, a = 149 + i * 22; return `M${p(a + 1.6)}A122 122 0 0 1 ${p(a + 20.4)}`; };
 const dial = (k, m = get(k).m) => { return `<div class="dial" data-k="${k}" role="slider" tabindex="0" aria-label="Mood" aria-valuemin="0" aria-valuemax="10" ${m != null ? `aria-valuenow="${m}" aria-valuetext="${m}, ${WORDS[m]}"` : 'aria-valuetext="Not set"'}><svg viewBox="0 0 300 226" aria-hidden="true">${colors().map((c, i) => `<path d="${arc(i)}" stroke="${c}" class="${m != null && i <= m ? 'in' : ''} ${i === m ? 'on' : ''}"/>`).join('')}</svg><div class="mid"><b>${m ?? ''}</b><span>${m == null ? 'Slide to rate' : WORDS[m]}</span></div></div>
   <div class="step"><button class="ib" data-a="step" data-k="${k}" data-v="-1" aria-label="Lower">${ic('minus')}</button><button class="link" data-a="clearMood" data-k="${k}" style="${m == null ? 'visibility:hidden' : ''}">Clear</button><button class="ib" data-a="step" data-k="${k}" data-v="1" aria-label="Higher">${ic('plus')}</button></div>`; };
@@ -558,7 +615,7 @@ const dial = (k, m = get(k).m) => { return `<div class="dial" data-k="${k}" role
 const W = {
   checkin: ['Today', 'Rate today, or see what you saved', () => { const k = today(), e = get(k), n = e.n.trim();
     if (e.m == null) return `<section class="w">${strip(k)}</section>`;
-    return `<section class="w"><div class="td">${pip(e.m)}<button class="g" data-a="day" data-v="${k}" aria-label="Edit today. ${e.m}, ${WORDS[e.m]}"><span><b><span style="font-size:32px;margin-right:4px">${e.m}</span> ${WORDS[e.m]}</b><span class="sub">Today</span></span></button><button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star today">${ic('star')}</button></div>
+    return `<section class="w"><div class="td"><button class="g" data-a="day" data-v="${k}" aria-label="Edit today. ${e.m}, ${WORDS[e.m]}"><span><b><span style="font-size:32px;margin-right:4px">${e.m}</span> ${WORDS[e.m]}</b><span class="sub">Today</span></span></button><button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star today">${ic('star')}</button></div>
       <button class="tb" data-a="day" data-v="${k}"><span class="pic">${e.p[0] ? `<img class="t" alt="" data-ph="${e.p[0]}">` : ic('plus')}</span><span class="clip ${n ? '' : 'add'}">${n ? esc(n) : e.p[0] ? 'Add a short brief' : 'Add a picture and a short brief'}</span></button></section>`;
   }],
   month: ['Month', 'Your moods, month by month', () => {
@@ -581,7 +638,8 @@ function lookBack() {
 const V = {
   home() {
     const t = today();
-    return head(fmt(t, { weekday: 'short', day: 'numeric', month: 'long' })) +
+    const m = get(t).m;
+    return `<div class="room">${room(m)}<header class="head"><div><h1><small>${fmt(t, { weekday: 'long' })}</small>${fmt(t, { day: 'numeric', month: 'long' })}</h1></div>${gear}</header><div class="mate" data-mate="${t}">${pip(m)}<div class="say" aria-live="polite">${m == null ? asks() : rests(m)}</div></div></div>` + demoBar() +
       (!standalone() && !S.set.tip ? `<div class="card"><div class="ct">Put this on your Home Screen first<button class="link" data-a="tip">Dismiss</button></div><p class="sub">In Safari, tap Share, then Add to Home Screen, and journal from that icon. The Home Screen app keeps its own data, so anything you write here in Safari won’t appear there.</p></div>` : '') +
       `<div class="ws">${S.set.widgets.map(w => W[w][2]()).join('')}</div>`;
   },
@@ -689,18 +747,21 @@ function settle(root) { // slide each segmented control's thumb from where it wa
   hydrate();
 }
 let late = 0, tabNow = '';
+const demoBar = () => DEMO ? '<div class="demo"><span>Sample data. Your journal is untouched.</span><button class="link" data-a="sampleOff">Leave</button></div>' : '';
 function render(top) {
   clearTimeout(late);
   const v = $('#view'), y = v.scrollTop;
-  v.innerHTML = `<div class="wrap">${DEMO ? '<div class="demo"><span>Sample data. Your journal is untouched.</span><button class="link" data-a="sampleOff">Leave</button></div>' : ''}${V[ui.tab]()}</div>`;
+  v.innerHTML = `<div class="wrap">${ui.tab === 'home' ? '' : demoBar()}${V[ui.tab]()}</div>`;
   v.scrollTop = top ? 0 : y; ui.pop = null; ui.dir = 0;
   const sig = ui.tab + yearTab();
   if (sig !== tabNow) { tabNow = sig;
     const b = ([id, l, i]) => `<button data-a="tab" data-v="${id}" class="${ui.tab === id ? 'on' : ''}" ${ui.tab === id ? 'aria-current="page"' : ''}>${ic(i)}${l}</button>`;
     $('#tabs').innerHTML = b(['home', 'Home', 'home']) + b(['year', yearTab(), 'cal']) + `<button class="plus" data-a="add" aria-label="Add today’s entry">${ic('plus')}Add</button>` + b(['timeline', 'Timeline', 'book']) + b(['stats', 'Stats', 'stat']);
   }
-  settle(v); settlePics();
+  settle(v); settlePics(); capColor();
 }
+// The strip behind the clock matches the wall while the room is in view.
+function capColor() { $('#cap').style.background = ui.tab === 'home' && $('#view').scrollTop < 280 ? 'var(--tint)' : ''; }
 // After a small in-place change, bring the other widgets up to date once its animation is done.
 function renderSoon() { clearTimeout(late); late = setTimeout(() => { if (sliding || $('#view').contains(document.activeElement) && document.activeElement.matches('input,textarea')) return; render(); }, 480); }
 function go(tab) { ui.scroll[ui.tab] = $('#view').scrollTop; ui.tab = tab; render(); $('#view').scrollTop = ui.scroll[tab] || 0; }
@@ -1063,6 +1124,7 @@ document.addEventListener('visibilitychange', () => {
   checkIn();
 });
 addEventListener('pagehide', flush);
+$('#view').addEventListener('scroll', capColor, { passive: true });
 addEventListener('storage', e => { if (e.key === STORE && !stack.length) { S = load(); look(); render(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
 const vv = window.visualViewport;
