@@ -18,5 +18,5 @@ A private daily mood journal for one person, used one-handed on an iPhone. Plain
 - **Shape:** radii 8, 12 and 18; sheets 28.
 - **Type:** Young Serif (`fonts/`, OFL) for titles, big numbers and Pip. The system font for everything read or tapped at small sizes.
 - **Motion:** presses scale to 0.96; the segmented thumb, checkmarks and sheets move on springs or strong ease-out; a newly rated day pops once in the calendar. Only Pip and the room move on their own: steam, clouds, birds, leaves, smoke and rain, all slow, and in step after a redraw. Reduced motion turns it all off.
-- **Icons:** one line-icon set in `ICON`; filled means on.
+- **Icons:** one line-icon set in `ICON`; filled means on. The Home Screen icon is the grid of mood pixels, never Pip.
 - **Offline:** always. No network requests beyond the app's own files.
