@@ -94,6 +94,20 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 @keyframes flap{to{transform:scaleY(.35)}}
 @keyframes shoot{0%,90%{opacity:0;transform:translate(0,0)}91%{opacity:1}96%,100%{opacity:0;transform:translate(-90px,44px)}}
 @keyframes glow{50%{transform:scale(1.18);opacity:.18}}
+/* Memories */
+.find{display:block;width:100%;min-height:44px;margin:0 0 18px;padding:0 14px;border:0;border-radius:var(--r2);background:var(--fill);color:var(--ink);-webkit-appearance:none;appearance:none}
+.find::placeholder{color:var(--ink2);opacity:1}
+.mem{display:block;width:100%;text-align:left;margin-top:14px}
+.mem .big1{display:block;aspect-ratio:4/3;overflow:hidden;background:var(--empty);border:8px solid #fffdf6;border-bottom-width:26px;border-radius:6px;box-shadow:0 1px 2px rgba(20,30,25,.25),0 8px 22px rgba(20,30,25,.16);transform:rotate(-1deg);margin:4px 4px 20px}
+.mr{display:flex;align-items:center;gap:12px}.mr .px{width:48px;height:48px;font-size:20px;font-weight:700;flex:none}
+.mr b{display:flex;align-items:center;gap:6px;font:400 22px/1.15 var(--serif)}.mr small{display:block;color:var(--ink2);font-size:15px;margin-top:2px}
+.mt{display:block;margin-top:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#mem>.btn{margin:18px 0 0}#mem>.sec{margin-top:30px}#mem>.sec:first-child{margin-top:0}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;padding:4px 3px}
+.wall button{text-align:center;transform:rotate(-1.6deg)}.wall button:nth-child(3n+2){transform:rotate(1.2deg)}.wall button:nth-child(4n+3){transform:rotate(-.6deg)}
+.wp{display:grid;place-items:center;aspect-ratio:1;overflow:hidden;border:5px solid #fffdf6;border-bottom-width:14px;border-radius:5px;background:var(--empty);font:400 34px/1 var(--serif);font-variant-numeric:lining-nums;box-shadow:0 1px 2px rgba(20,30,25,.25),0 5px 14px rgba(20,30,25,.14)}
+.wall small{display:block;margin-top:6px;font-size:14px;color:var(--ink2)}
+mark{background:none;color:var(--ink);font-weight:700}
 /* surfaces */
 .card{background:var(--card);border-radius:var(--r3);padding:16px;margin-bottom:14px}
 .card.flush{padding:0 0 0 16px;overflow:hidden}
@@ -538,7 +552,7 @@ async function shrink(file) {
 
 /* ---------- views ---------- */
 const yearTab = () => Math.max(2027, +today().slice(0, 4)); // the year the calendar tab is named after
-const ui = { tab: 'home', day: today(), seen: today(), month: today(), year: yearTab(), yv: 'pixels', tl: 'entries', per: 'month', stat: today(), sel: null, scroll: {}, pop: null, dir: 0 };
+const ui = { tab: 'home', day: today(), seen: today(), month: today(), year: yearTab(), yv: 'pixels', q: '', mem: 0, per: 'month', stat: today(), sel: null, scroll: {}, pop: null, dir: 0 };
 const gear = `<button class="ib" data-a="settings" aria-label="Settings">${ic('gear')}</button>`;
 const head = (t, btns = '') => `<header class="head"><div><h1>${t}</h1></div>${btns}${gear}</header>`;
 const seg = (act, items, cur) => `<div class="seg" data-seg="${act}" style="--n:${items.length};--i:${items.findIndex(x => x[0] === cur)}"><span class="th"></span>${items.map(([v, l]) => `<button data-a="${act}" data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
@@ -693,16 +707,41 @@ const W = {
     for (let r = 1; r <= dim(y, m); r++) { const k = p + pad(r); g += `<button ${dayAttrs(k, t, 'peek')}><span class="px" style="${tint(get(k).m)}">${r}${star(k)}</span></button>`; }
     return `<section class="w">${nav('month', `${fmt(p + '01', { month: 'long' })} ${y}`, true, p.slice(0, 7) < t.slice(0, 7))}<div class="month ${slide('month')}">${g}</div>${ui.sel && ui.sel.startsWith(p) ? dayView(ui.sel, true) : ''}</section>`;
   }],
-  pics: ['Pictures', 'Your latest pictures of the day', () => { const ps = keys().reverse().flatMap(k => get(k).p.slice(0, 1).map(p => [k, p])).slice(0, 12); return `<section class="w"><div class="wh"><h2>Pictures</h2></div>${ps.length ? `<div class="ph">${ps.map(([k, p]) => `<button data-a="photo" data-v="${p}" data-k="${k}" aria-label="Picture from ${fmt(k, { day: 'numeric', month: 'long' })}"><img class="t" alt="" data-ph="${p}"></button>`).join('')}</div>` : '<p class="sub">Pictures you add to your days collect here.</p>'}</section>`; }],
-  back: ['Looking back', 'Your day a week, a month and a year ago', () => { const b = lookBack(); return `<section class="w"><div class="wh" style="margin-bottom:0"><h2>Looking back</h2></div>${b.length ? b.map(([k, l]) => dayRow(k, l)).join('') : '<p class="sub">Entries from a week, a month and a year ago show up here.</p>'}</section>`; }]
+  pics: ['Pictures', 'Your latest pictures of the day', () => { const ps = keys().reverse().flatMap(k => get(k).p.slice(0, 1).map(p => [k, p])).slice(0, 12); return `<section class="w"><div class="wh"><h2>Pictures</h2></div>${ps.length ? `<div class="ph">${ps.map(([k, p]) => `<button data-a="photo" data-v="${p}" data-k="${k}" aria-label="Picture from ${fmt(k, { day: 'numeric', month: 'long' })}"><img class="t" alt="" data-ph="${p}"></button>`).join('')}</div>` : '<p class="sub">Pictures you add to your days collect here.</p>'}</section>`; }]
 };
 const WIDGETS = Object.keys(W);
-function lookBack() {
-  const t = today(), d = dateOf(t), m = new Date(d.getFullYear(), d.getMonth() - 1, 1, 12), out = [[add(t, -7), 'A week ago']];
-  if (d.getDate() <= dim(m.getFullYear(), m.getMonth())) out.push([`${m.getFullYear()}-${pad(m.getMonth() + 1)}-${pad(d.getDate())}`, 'A month ago']);
-  keys().reverse().filter(k => k < t && k.slice(5) === t.slice(5)).forEach(k => out.push([k, plural(+t.slice(0, 4) - +k.slice(0, 4), 'year') + ' ago']));
-  return out.filter(([k]) => shown(S.entries[k]));
+// What Pip brings back: this day in earlier years or last month first, then good and starred days in an order that changes daily.
+// Low days are never brought up; they can still be found in the calendars and by searching.
+function memories() {
+  const t = today(), d = dateOf(t), m = new Date(d.getFullYear(), d.getMonth() - 1, 1, 12), out = [];
+  keys().reverse().filter(k => k < t && k.slice(5) === t.slice(5)).forEach(k => { const y = +t.slice(0, 4) - +k.slice(0, 4); out.push([k, (y === 1 ? 'A year' : `${y} years`) + ' ago today. Remember?']); });
+  if (d.getDate() <= dim(m.getFullYear(), m.getMonth())) out.push([`${m.getFullYear()}-${pad(m.getMonth() + 1)}-${pad(d.getDate())}`, 'This was a month ago today.']);
+  const told = k => !!(get(k).n.trim() || get(k).p.length), near = out.filter(([k]) => shown(S.entries[k]) && told(k) && !(get(k).m < 4 && get(k).m != null)), had = new Set(near.map(x => x[0]));
+  const hash = k => { let h = 2166136261; for (const c of k + t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0; };
+  const good = keys().filter(k => k < t && !had.has(k) && (get(k).m >= 7 || get(k).b && !(get(k).m != null && get(k).m < 4))), full = good.filter(told), LINES = ['I kept this one for you.', 'Remember this day?', 'This one makes me smile.', 'I like this one a lot.'];
+  return [...near, ...(full.length ? full : near.length ? [] : good).sort((a, b) => hash(a) - hash(b)).map((k, i) => [k, get(k).b && i % 2 ? 'You starred this one.' : LINES[hash(k) % 4]])];
 }
+const ago = k => { const n = between(k, today()); return n === 1 ? 'Yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.floor(n / 7)} weeks ago` : n < 365 ? `${Math.floor(n / 30.44)} months ago` : plural(Math.floor(n / 365.25) || 1, 'year') + ' ago'; };
+function memory() {
+  const all = memories(); if (!all.length) return `<div class="mate">${pip(null)}<div class="say">I’m collecting your good days. Soon I’ll bring one back here.</div></div>`;
+  const [k, line] = all[ui.mem % all.length], e = get(k), n = e.n.trim();
+  return `<div class="mate"><button class="pip" data-a="another" aria-label="Pip, show another memory">${pipArt(e.m)}</button><div class="say" aria-live="polite">${line}</div></div>
+    <button class="mem" data-a="day" data-v="${k}" aria-label="Open ${fmt(k, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}">${e.p[0] ? `<span class="big1"><img class="t" alt="" data-ph="${e.p[0]}"></span>` : ''}<span class="mr">${e.m != null ? `<span class="px" style="${tint(e.m)}">${e.m}</span>` : ''}<span class="g"><b>${e.m != null ? WORDS[e.m] : 'A day to keep'}${star(k)}</b><small>${dayName(k)}${/ago today/.test(line) ? '' : ', ' + ago(k).toLowerCase()}</small></span></span>${n ? `<span class="mt">${esc(n)}</span>` : ''}</button>
+    ${all.length > 1 ? '<button class="btn soft" data-a="another">Another memory</button>' : ''}`;
+}
+const plain = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function found(q) {
+  const w = plain(q.trim()), hits = keys().reverse().filter(k => plain(get(k).n).includes(w));
+  if (!hits.length) return `<div class="none"><b>Nothing found</b>No brief mentions “${esc(q.trim())}”.</div>`;
+  return `<p class="sec" role="status">${plural(hits.length, 'day')}</p><div class="card flush">${hits.slice(0, 200).map(k => { // show the part of the brief that matches
+    const n = get(k).n.trim(), i = n.toLowerCase().indexOf(q.trim().toLowerCase()), l = q.trim().length; if (i < 0) return dayRow(k);
+    const a = i > 60 ? n.lastIndexOf(' ', i - 25) + 1 : 0; return dayRow(k, `${a ? '…' : ''}${esc(n.slice(a, i))}<mark>${esc(n.slice(i, i + l))}</mark>${esc(n.slice(i + l, a + 240))}`); }).join('')}</div>`;
+}
+function wall() {
+  const st = keys().reverse().filter(k => get(k).b);
+  return `<p class="sec">Starred days</p>` + (st.length ? `<div class="wall">${st.map(k => { const e = get(k); return `<button data-a="day" data-v="${k}" aria-label="${fmt(k, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${e.m != null ? ', mood ' + e.m : ''}"><span class="wp" ${e.p[0] ? '' : `style="${tint(e.m)}"`}>${e.p[0] ? `<img class="t" alt="" data-ph="${e.p[0]}">` : e.m ?? ic('star')}</span><small>${fmt(k, { day: 'numeric', month: 'short', ...(k.slice(0, 4) !== today().slice(0, 4) ? { year: '2-digit' } : {}) })}</small></button>`; }).join('')}</div>` : '<p class="sub">Star a day you want to keep, and it hangs here.</p>');
+}
+const memBody = () => ui.q.trim() ? found(ui.q) : memory() + wall();
 
 const V = {
   home() {
@@ -722,11 +761,8 @@ const V = {
       <section class="yc"><div class="yt"><button class="ib round" data-a="shift" data-k="year" data-v="-1" aria-label="Previous year" ${y > 1970 ? '' : 'disabled'}>${ic('left')}</button><h1 style="font:inherit"><b>${y}</b><span>${left > 0 ? (left === 1 ? 'Starts tomorrow' : `Starts in ${left} days`) : plural(n, 'day') + ' rated'}</span></h1><button class="ib round" data-a="shift" data-k="year" data-v="1" aria-label="Next year" ${y < yearTab() ? '' : 'disabled'}>${ic('right')}</button></div>
       <div class="yi"><div class="${slide('year')}">${g}</div><div class="lg" role="img" aria-label="Colors run from 0, awful, to 10, amazing"><span>0</span>${colors().map(c => `<i style="background:${c}"></i>`).join('')}<span>10</span></div></div></section>`;
   },
-  timeline() {
-    const h = head('Timeline') + seg('tl', [['entries','All days'],['starred','Starred']], ui.tl), all = keys().reverse().filter(k => ui.tl !== 'starred' || get(k).b);
-    if (!all.length) return h + (ui.tl === 'starred' ? '<div class="none"><b>No starred days yet</b>Open a day and tap Star this day to find it here.</div>' : '<div class="none"><b>No days yet</b>Days you rate appear here, newest first.<br><button class="btn" data-a="add">Rate today</button></div>');
-    const by = {}; all.forEach(k => (by[k.slice(0, 7)] ||= []).push(k));
-    return h + Object.keys(by).sort().reverse().map(m => `<p class="sec">${fmt(m + '-01', { month: 'long', year: 'numeric' })}</p><div class="card flush">${by[m].map(k => dayRow(k)).join('')}</div>`).join('');
+  memories() {
+    return head('Memories') + (keys().length ? `<input class="find" type="search" data-i="find" enterkeyhint="search" autocomplete="off" placeholder="Search your briefs" aria-label="Search your briefs" value="${esc(ui.q)}"><div id="mem">${memBody()}</div>` : '<div class="none"><b>No memories yet</b>Rate your days, and Pip will bring the good ones back here.<br><button class="btn" data-a="add">Rate today</button></div>');
   },
   stats() {
     const t = today(), P = period(), { md, ms, all } = P, mean = ks => avg(ks.map(k => get(k).m));
@@ -803,9 +839,9 @@ function line(id, pts, old, ends, ring, names) { // mood line, 0 to 10; touch to
   return `<div class="lr" aria-live="polite"><span class="read">${last >= 0 ? `${pts[last][0]}: ${n1(pts[last][1])}` : ''}</span>${names ? `<span style="margin-left:auto"><s></s>${names[0]}</span><span style="opacity:.75"><s style="opacity:.45"></s>${names[1]}</span>` : ''}</div>
     <div class="lc" data-line="${id}" role="img" aria-label="Mood over time, from ${ends[0]} to ${ends[1]}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="gl" d="M0 0H100M0 50H100M0 100H100"/>${old ? `<path class="l2" d="${path(old)}"/>` : ''}<path class="l1" d="${path(pts)}"/></svg><em style="top:0">10</em><em style="top:50%">5</em><em style="top:100%">0</em>${last >= 0 ? `<u style="left:${X(last)}%;top:${Y(pts[last][1])}%;box-shadow:0 0 0 3px ${ring}"></u>` : ''}</div><div class="lx"><span>${ends[0]}</span><span>${ends[1]}</span></div>`;
 }
-function dayRow(k, label) {
+function dayRow(k, html) {
   const e = get(k), note = e.n.trim();
-  return `<button class="row dr" data-a="day" data-v="${k}"><span class="px" style="${tint(e.m)}">${e.m ?? ''}</span><span class="g"><small>${label ? label + ', ' : ''}${fmt(k, { weekday: 'short', day: 'numeric', month: 'short', ...(k.slice(0, 4) !== today().slice(0, 4) ? { year: 'numeric' } : {}) })}</small><b>${e.m != null ? WORDS[e.m] : 'Not rated'}${star(k)}</b>${note ? `<small class="clip">${esc(note.slice(0, 240))}</small>` : ''}</span>${e.p.length ? `<span class="th2"><img class="t" alt="" data-ph="${e.p[0]}"></span>` : ''}</button>`;
+  return `<button class="row dr" data-a="day" data-v="${k}"><span class="px" style="${tint(e.m)}">${e.m ?? ''}</span><span class="g"><small>${fmt(k, { weekday: 'short', day: 'numeric', month: 'short', ...(k.slice(0, 4) !== today().slice(0, 4) ? { year: 'numeric' } : {}) })}</small><b>${e.m != null ? WORDS[e.m] : 'Not rated'}${star(k)}</b>${note ? `<small class="clip">${html || esc(note.slice(0, 240))}</small>` : ''}</span>${e.p.length ? `<span class="th2"><img class="t" alt="" data-ph="${e.p[0]}"></span>` : ''}</button>`;
 }
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -825,7 +861,7 @@ function render(top) {
   const sig = ui.tab + yearTab();
   if (sig !== tabNow) { tabNow = sig;
     const b = ([id, l, i]) => `<button data-a="tab" data-v="${id}" class="${ui.tab === id ? 'on' : ''}" ${ui.tab === id ? 'aria-current="page"' : ''}>${ic(i)}${l}</button>`;
-    $('#tabs').innerHTML = b(['home', 'Home', 'home']) + b(['year', yearTab(), 'cal']) + `<button class="plus" data-a="add" aria-label="Add today’s entry">${ic('plus')}Add</button>` + b(['timeline', 'Timeline', 'book']) + b(['stats', 'Stats', 'stat']);
+    $('#tabs').innerHTML = b(['home', 'Home', 'home']) + b(['year', yearTab(), 'cal']) + `<button class="plus" data-a="add" aria-label="Add today’s entry">${ic('plus')}Add</button>` + b(['memories', 'Memories', 'book']) + b(['stats', 'Stats', 'stat']);
   }
   settle(v); settlePics(); capColor();
 }
@@ -833,7 +869,7 @@ function render(top) {
 function capColor() { const home = ui.tab === 'home', r = document.documentElement; r.classList.toggle('onhome', home); $('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue(home ? '--tint' : '--bg').trim(); }
 // After a small in-place change, bring the other widgets up to date once its animation is done.
 function renderSoon() { clearTimeout(late); late = setTimeout(() => { if (sliding || $('#view').contains(document.activeElement) && document.activeElement.matches('input,textarea')) return; render(); }, 480); }
-function go(tab) { ui.scroll[ui.tab] = $('#view').scrollTop; ui.tab = tab; render(); $('#view').scrollTop = ui.scroll[tab] || 0; }
+function go(tab) { if (tab !== ui.tab) ui.q = ''; ui.scroll[ui.tab] = $('#view').scrollTop; ui.tab = tab; render(); $('#view').scrollTop = ui.scroll[tab] || 0; }
 function look() {
   const dark = S.set.theme === 'dark' || (S.set.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches), r = document.documentElement, L = LOOKS[S.set.look][dark ? 2 : 1];
   r.toggleAttribute('data-dark', dark);
@@ -1063,13 +1099,14 @@ const A = {
     if (w === 'year') ui.year += n; else if (w === 'stat') { const d = dateOf(ui.stat); d.setDate(1); ui.per === 'month' ? d.setMonth(d.getMonth() + n) : d.setFullYear(d.getFullYear() + n); ui.stat = keyOf(d); } else { const d = dateOf(ui.month); d.setDate(1); d.setMonth(d.getMonth() + n); ui.month = keyOf(d); } render(); },
   pmBy(v) { const el = $('#pm'); el.scrollTo({ left: (Math.round(el.scrollLeft / el.clientWidth) + +v) * el.clientWidth, behavior: calm() ? 'auto' : 'smooth' }); },
   pmNow() { ui.pm = today().slice(0, 7); render(); },
-  yv(v) { ui.yv = v; render(); }, tl(v) { ui.tl = v; render(); }, per(v) { ui.per = v; ui.stat = today(); render(); },
+  yv(v) { ui.yv = v; render(); }, per(v) { ui.per = v; ui.stat = today(); render(); },
   tip() { S.set.tip = true; save(); render(); },
   clearMood(_, el) { setMood(el.dataset.k, null); }, step(v, el) { const k = el.dataset.k, m = k === 'new' ? fresh.m : get(k).m; setMood(k, m == null ? 5 : Math.max(0, Math.min(10, m + +v))); },
   sampleOn, sampleOff,
   wx: () => { if (!wxOn()) return askWx(); wx = { no: true }; saveWx(); refresh(); },
   sound() { S.set.sound = !S.set.sound; save(); redraw(); play('star'); },
   pet(_, el) { hop(el); play('pet'); },
+  another() { ui.mem++; play('pet'); $('#mem').innerHTML = memBody(); hydrate(); const p = $('#mem .pip'); p && hop(p); const m = $('.mem'); if (m && !calm()) m.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); },
   peek(k) { ui.sel = ui.sel === k ? null : k; render(); if (ui.sel) { const d = $('.dv'); d && d.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
   edit: k => editDay(k),
   async star(_, el) { const k = el.dataset.k; if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(el.dataset.k, e => { e.b = !e.b; }); play(get(k).b ? 'star' : 'off'); stack.length ? redraw() : render(); },
@@ -1110,10 +1147,11 @@ const A = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => {
   const i = e.target.dataset.i, v = e.target.value; if (!i) return;
-  if (i === 'color') { S.set.custom[+e.target.dataset.n] = v; saveSoon(); }
+  if (i === 'find') { ui.q = v; $('#mem').innerHTML = memBody(); hydrate(); }
+  else if (i === 'color') { S.set.custom[+e.target.dataset.n] = v; saveSoon(); }
   else if (i === 'brief') { const k = e.target.dataset.k; if (k === 'new') fresh.n = v; else if (k === today()) edit(k, x => { x.n = v; }, true); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('.brief')) { e.preventDefault(); e.target.blur(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.matches('.brief,.find')) { e.preventDefault(); e.target.blur(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ask') && !$('#lock') && !$('#photo')) close(); });
 
 /* mood: slide along the strip or around the dial */
