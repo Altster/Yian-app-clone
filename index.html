@@ -29,7 +29,8 @@
 }
 :root[data-dark]{--ink:#fbf8ef;--ink2:#c6d0c8;--ink3:#95a299;--line:rgba(220,240,228,.2);--fill:rgba(175,205,188,.17);--frame:#d8cfb8;--wood:#82603f;--wood2:#614429;--red:#ff7a70;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none}
+html{background:var(--bg)}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);overscroll-behavior:none}
 body,button,input,textarea,select{font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -52,12 +53,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .round{background:var(--fill);color:var(--ink);border-radius:50%}
 .st{width:12px;height:12px;fill:currentColor;display:block;flex:none}
 /* everything sits straight on the page; only the Stats headline and sheets have surfaces */
-#view{--card:var(--bg)}
+#view{--card:var(--bg);background:var(--bg)}
+.wrap{position:relative}
+.onhome,.onhome #cap{background:var(--tint)}
+.onhome .wrap:before{content:"";position:absolute;left:-16px;right:-16px;top:-1200px;height:1201px;background:var(--tint)}
 #view .card,#view .w,#view .yc:not(.main){background:none;padding:0;border-radius:0}
 #view .card{margin-bottom:22px}
 #view .ws{gap:30px}
 #view .yc{margin-bottom:18px}
-.head h1,.nav span,.yt b,.big,.say,.dial .mid b,.dial .mid span,.none b,.wh h2,#yay b,.td b,.sec,.tb .clip,.sh h2,#lock h2{font-family:var(--serif);font-weight:400;letter-spacing:0;font-synthesis:none}
+.head h1,.nav span,.yt b,.big,.say,.dial .mid b,.dial .mid span,.none b,.wh h2,#yay b,.td b,.sec,.tb .clip,.sh h2,#lock h2{font-family:var(--serif);font-weight:400;letter-spacing:0;font-synthesis:none;font-variant-numeric:lining-nums!important}
 .sec{font-size:18px}
 .txt{line-height:1.5}.tb .clip{font-size:18px;line-height:1.45}
 #view .sec{padding-left:0}
@@ -70,11 +74,20 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .room h1 small{display:block;font:600 15px/1.3 -apple-system,system-ui,sans-serif;margin-bottom:3px}
 .room .ib{color:var(--deep)}
 .room .mate{position:absolute;left:18px;bottom:17px;width:158px;margin:0;flex-direction:column-reverse;align-items:flex-start;gap:9px}
-.room .pip{width:104px;height:104px;margin-left:12px}
+.room .pip{position:relative;z-index:1;width:104px;height:104px;margin-left:12px}
 .room .say{flex:none;max-width:100%;background:var(--bg);color:var(--ink);font-size:18px;padding:10px 13px}
 .room .say:before{left:44px;top:100%;margin:0;border:8px solid transparent;border-bottom:0;border-top-color:var(--bg)}
-.cl{animation:cl 60s linear infinite alternate}.rn{animation:rn .9s linear infinite}.tw{animation:tw 3s ease-in-out infinite}
-@keyframes cl{to{transform:translateX(38px)}}@keyframes rn{to{transform:translate(-6px,24px)}}@keyframes tw{50%{opacity:.35}}
+.room g,.room path,.pip g{transform-box:view-box}
+.fly{animation:fly linear infinite}.sway{animation:sway 5s ease-in-out infinite alternate}.rn{animation:rn .9s linear infinite}.tw{animation:tw 3s ease-in-out infinite}
+.stm{animation:stm 2.4s linear infinite}.puff{animation:puff 6s ease-out infinite;opacity:0}.flap{animation:flap .5s ease-in-out infinite alternate;transform-box:fill-box!important;transform-origin:50% 100%}.shoot{animation:shoot 14s linear infinite;opacity:0}.glow{animation:glow 5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes fly{from{transform:translateX(var(--a))}to{transform:translateX(var(--b))}}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes rn{to{transform:translate(-6px,24px)}}@keyframes tw{50%{opacity:.35}}
+@keyframes stm{to{transform:translateY(-20px)}}
+@keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:.8}100%{opacity:0;transform:translate(14px,-30px) scale(1.5)}}
+@keyframes flap{to{transform:scaleY(.35)}}
+@keyframes shoot{0%,90%{opacity:0;transform:translate(0,0)}91%{opacity:1}96%,100%{opacity:0;transform:translate(-90px,44px)}}
+@keyframes glow{50%{transform:scale(1.18);opacity:.18}}
 /* surfaces */
 .card{background:var(--card);border-radius:var(--r3);padding:16px;margin-bottom:14px}
 .card.flush{padding:0 0 0 16px;overflow:hidden}
@@ -113,7 +126,8 @@ button.row:active{opacity:.5}
 .td{display:flex;align-items:center;gap:4px;margin-right:-10px}
 .td>.g{flex:1;display:flex;align-items:center;gap:14px;min-width:0}
 .td .px{width:64px;height:64px;font-size:30px;font-weight:800;flex:none}
-.td b{display:block;font-size:24px;line-height:1.15}
+.td b{display:block;font-size:27px;line-height:1.1}
+.td .sub{margin-top:3px;font-size:15px}
 .tb{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;text-align:left}
 .tb .pic{width:104px;height:104px}
 .tb .clip{-webkit-line-clamp:4;flex:1}
@@ -121,7 +135,11 @@ button.row:active{opacity:.5}
 /* mood */
 /* Pip, the companion */
 .pip{flex:none;width:84px;height:84px}
-.pip svg{display:block;width:100%;height:100%;overflow:visible;animation:bob 3.2s ease-in-out infinite;transform-origin:50% 95%}
+.pip svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 95%}
+.pip .bd{animation:live 9s ease-in-out infinite;transform-origin:50px 97px}
+.pip .lf{animation:leaf 2.6s ease-in-out infinite alternate;transform-origin:50px 29px}
+.pip .lk{animation:lk 9s ease-in-out infinite}
+.pip .aw{animation:wave 9s ease-in-out infinite;transform-origin:87px 70px}
 .pip .ey{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}
 .pip.hop svg{animation:hop .7s var(--out)}
 .mate{display:flex;align-items:center;gap:16px;margin-bottom:14px;min-height:76px}
@@ -309,7 +327,10 @@ img.t{width:100%;height:100%;object-fit:cover;display:block}
 #lock .pad button{height:76px;border-radius:28%;background:var(--fill);text-align:center;font-size:30px}
 #lock .pad .nb{background:none;font-size:16px}
 #lock.bad .dotz{animation:shake .35s}
-@keyframes bob{50%{transform:scale(1.03,.97)}}
+@keyframes live{0%,12%,24%,36%,48%,86%,100%{transform:none}6%,18%,30%,42%{transform:scale(1.035,.965)}52%{transform:scale(1.09,.88)}57%{transform:translateY(-13px) scale(.95,1.07)}62%{transform:scale(1.08,.9)}66%{transform:none}72%{transform:rotate(-5deg)}79%{transform:rotate(5deg)}}
+@keyframes leaf{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes lk{0%,14%,34%,50%,100%{transform:none}18%,30%{transform:translateX(3.5px)}38%,46%{transform:translateX(-3.5px)}}
+@keyframes wave{0%,68%,88%,100%{transform:none}71%,77%,83%{transform:rotate(-62deg)}74%,80%{transform:rotate(-28deg)}}
 @keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
 @keyframes hop{0%{transform:scale(1.1,.86)}35%{transform:translateY(-22%) scale(.95,1.06)}70%{transform:scale(1.07,.92)}}
 @keyframes bit{0%{opacity:1;transform:scale(.4)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(200deg)}}
@@ -534,19 +555,20 @@ function dayView(k, dated) {
 }
 /* ---------- Pip, the companion: a mood pixel with a face ---------- */
 function pipArt(m) {
-  const c = m == null ? '#f0bf5f' : colors()[m], k = m == null ? '#17231f' : inkOn(c), l = m == null ? 'ask' : m < 3 ? 'sad' : m < 5 ? 'meh' : m < 7 ? 'ok' : m < 9 ? 'good' : 'top';
+  // Pip is always glad to see you: the rating changes the color, and how big the smile is.
+  const c = m == null ? '#f0bf5f' : colors()[m], k = m == null ? '#17231f' : inkOn(c), l = m == null || m < 7 ? 'smile' : m < 9 ? 'good' : 'top';
   const S = 'fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"', shine = k.toLowerCase() === '#fff' || k.toLowerCase() === '#ffffff' ? '#17231f' : '#fff';
-  const mouth = { ask: '<ellipse cx="50" cy="70" rx="3.4" ry="4.2"/>', sad: `<path ${S} d="M43 73q7-7 14 0"/>`, meh: `<path ${S} d="M44 71q6-3 12 0"/>`, ok: `<path ${S} d="M44 68q6 4 12 0"/>`, good: `<path ${S} d="M42 67q8 9 16 0"/>`, top: '<path d="M41 65h18q-1 13-9 13t-9-13z"/>' }[l];
+  const mouth = { smile: `<path ${S} d="M43 67q7 7 14 0"/>`, good: '<path d="M42.5 66h15q-1 10-7.5 10t-7.5-10z"/>', top: '<path d="M41 65h18q-1 13-9 13t-9-13z"/>' }[l];
   const eye = x => `<circle cx="${x}" cy="60" r="6.2"/><circle cx="${x + 2}" cy="57.6" r="2.1" fill="${shine}"/>`;
-  const eyes = l === 'top' ? `<path ${S} d="M25 62q6-9 12 0M63 62q6-9 12 0"/>` : `<g class="ey">${eye(31)}${eye(69)}</g>`, droop = l === 'sad' || l === 'meh';
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g ${droop ? 'transform="rotate(16 50 30)"' : ''}><path d="M50 30Q49 20 51 13" fill="none" stroke="#4c7f55" stroke-width="3.4" stroke-linecap="round"/><path d="M51 15C40 17 33 11 32 3c11-1 18 4 19 12z" fill="#6ba36c"/><path d="M51 14c1-9 8-13 18-12 0 8-7 14-18 12z" fill="#89bd7c"/></g>
-    <g fill="${c}"><ellipse cx="36" cy="95" rx="9" ry="5"/><ellipse cx="64" cy="95" rx="9" ry="5"/><path d="M50 27c25 0 40 14 41 37 1 21-13 31-41 31S8 85 9 64c1-23 16-37 41-37z"/></g><ellipse cx="33" cy="39" rx="12" ry="5" fill="#fff" opacity=".28" transform="rotate(-24 33 39)"/>
-    <g fill="#e2566f" opacity=".42"><ellipse cx="21" cy="71" rx="6" ry="4"/><ellipse cx="79" cy="71" rx="6" ry="4"/></g><g fill="currentColor" style="color:${k}">${eyes}${mouth}${l === 'sad' ? `<path ${S} d="M25 50l9-4M75 50l-9-4"/>` : ''}</g></svg>`;
+  const eyes = l === 'top' ? `<path ${S} d="M25 62q6-9 12 0M63 62q6-9 12 0"/>` : `<g class="lk"><g class="ey">${eye(31)}${eye(69)}</g></g>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="bd"><g class="lf"><path d="M50 30Q49 20 51 13" fill="none" stroke="#4c7f55" stroke-width="3.4" stroke-linecap="round"/><path d="M51 15C40 17 33 11 32 3c11-1 18 4 19 12z" fill="#6ba36c"/><path d="M51 14c1-9 8-13 18-12 0 8-7 14-18 12z" fill="#89bd7c"/></g>
+    <g fill="${c}"><ellipse cx="36" cy="95" rx="9" ry="5"/><ellipse cx="64" cy="95" rx="9" ry="5"/><ellipse cx="11" cy="74" rx="8" ry="5" transform="rotate(-38 11 74)"/><g class="aw"><ellipse cx="89" cy="74" rx="8" ry="5" transform="rotate(38 89 74)"/></g><path d="M50 27c25 0 40 14 41 37 1 21-13 31-41 31S8 85 9 64c1-23 16-37 41-37z"/></g><ellipse cx="33" cy="39" rx="12" ry="5" fill="#fff" opacity=".28" transform="rotate(-24 33 39)"/>
+    <g fill="#e2566f" opacity=".42"><ellipse cx="21" cy="71" rx="6" ry="4"/><ellipse cx="79" cy="71" rx="6" ry="4"/></g><g fill="currentColor" style="color:${k}">${eyes}${mouth}</g></g></svg>`;
 }
 const pip = (m, cls = '') => `<button class="pip ${cls}" data-a="pet" aria-label="Pip, your companion">${pipArt(m)}</button>`;
 const asks = () => new Date().getHours() < 12 ? 'How is today going?' : ['How was your day?', 'Tell me about today.', 'What was today like?', 'How did today go?'][between('2026-01-01', today()) % 4];
-const reacts = m => m < 3 ? 'Oh no. What happened?' : m < 5 ? 'Hmm, a tricky one?' : m < 7 ? 'Okay! What did you do?' : m < 9 ? 'Nice! What made it good?' : 'Yay! Tell me everything!';
-const rests = m => m < 4 ? 'I’m here with you.' : m < 7 ? 'Thanks for today.' : m < 9 ? 'That was a good one.' : 'I’m still smiling!';
+const reacts = m => m < 3 ? 'I’m here for you. What happened?' : m < 5 ? 'We’ve got this. What happened?' : m < 7 ? 'Okay! What did you do?' : m < 9 ? 'Nice! What made it good?' : 'Yay! Tell me everything!';
+const rests = m => m < 4 ? 'Tomorrow is a new day!' : m < 7 ? 'Thanks for today.' : m < 9 ? 'That was a good one.' : 'I’m still smiling!';
 const mateIn = (k, m) => `${pip(m)}<div class="say" aria-live="polite">${m == null ? asks() : k === 'new' ? reacts(m) : `${m}, ${WORDS[m]}`}</div>`;
 const mate = (k, m) => `<div class="mate" data-mate="${k}">${mateIn(k, m)}</div>`;
 const hop = el => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); };
@@ -562,20 +584,22 @@ function celebrate(m) { // Pip's thank-you once today is saved; quieter after a 
 function room(m) {
   const h = new Date().getHours(), night = h < 6 || h >= 20, dusk = !night && h >= 17, dawn = h < 9 && !night, wet = m != null && m < 4, grey = m != null && m >= 4 && m < 6;
   const sky = night ? '#26365a' : wet ? '#9fb1b8' : dusk ? '#f2b58a' : dawn ? '#f6d9b4' : grey ? '#c3d4d8' : '#a9d6e4', far = night ? '#33506a' : dusk ? '#b98a86' : wet ? '#7f9c96' : '#9cc4a4', mid = night ? '#2b4a4c' : dusk ? '#7f7f6c' : wet ? '#638577' : '#78ac7c', near = night ? '#213c36' : dusk ? '#566d55' : wet ? '#4c6f5c' : '#568f62';
-  const cloud = (x, y, o) => `<path class="cl" d="M${x} ${y}a11 11 0 0 1 20-7 14 14 0 0 1 26 4 9 9 0 0 1 3 18h-46a8 8 0 0 1-3-15z" fill="${night ? '#5b6b8c' : wet ? '#dbe3e4' : '#fff'}" opacity="${o}"/>`;
-  const tree = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M-2 0h4v12h-4z" fill="#6b4c35"/><path d="M0-34 13 4H-13z" fill="${night ? '#1b3630' : dusk ? '#40584a' : '#3f7a55'}"/></g>`;
-  return `<svg viewBox="0 0 393 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><clipPath id="win"><path d="M204 283V158a80 80 0 0 1 160 0v125z"/></clipPath></defs>
+  const at = (dur, off = 0) => `animation-duration:${dur}s;animation-delay:${-((Date.now() / 1000 + off * dur) % dur).toFixed(2)}s`; // keeps its place when Home is redrawn
+  const cloud = (y, dur, off, o) => `<path class="fly" style="--a:138px;--b:372px;${at(dur, off)}" d="M0 ${y}a11 11 0 0 1 20-7 14 14 0 0 1 26 4 9 9 0 0 1 3 18h-46a8 8 0 0 1-3-15z" fill="${night ? '#5b6b8c' : wet ? '#dbe3e4' : '#fff'}" opacity="${o}"/>`;
+  const tree = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M-2 0h4v12h-4z" fill="#6b4c35"/><path class="sway" style="transform-origin:0 6px;transform-box:view-box;animation-duration:${3.4 + z}s" d="M0-34 13 4H-13z" fill="${night ? '#1b3630' : dusk ? '#40584a' : '#3f7a55'}"/></g>`;
+  return `<svg viewBox="0 0 393 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><clipPath id="win"><path d="M204 283V158a80 80 0 0 1 160 0v125z"/></clipPath><clipPath id="steam"><path d="M-6-66h40v40H-6z"/></clipPath><linearGradient id="fg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="-6" y="-66" width="40" height="40"><path d="M-6-66h40v40H-6z" fill="url(#fg)"/></mask></defs>
     <path d="M196 283V158a88 88 0 0 1 176 0v125z" fill="var(--frame)"/><g clip-path="url(#win)"><path d="M200 70h170v220H200z" fill="${sky}"/>
-    ${night ? `<circle cx="322" cy="128" r="17" fill="#f6ecc6"/><circle cx="314" cy="123" r="15" fill="${sky}"/>${[[232,132],[256,108],[286,150],[345,170],[300,98],[226,170]].map(([x, y], i) => `<circle class="tw" style="animation-delay:${-i * .7}s" cx="${x}" cy="${y}" r="1.7" fill="#fff"/>`).join('')}` : wet || grey ? '' : `<circle cx="${dusk ? 262 : 318}" cy="${dusk ? 186 : 126}" r="20" fill="${dusk ? '#f7e0a0' : '#fbdf86'}"/>`}
+    ${night ? `<circle cx="322" cy="128" r="17" fill="#f6ecc6"/><circle cx="314" cy="123" r="15" fill="${sky}"/>${[[232,132],[256,108],[286,150],[345,170],[300,98],[226,170]].map(([x, y], i) => `<circle class="tw" style="animation-delay:${-i * .7}s" cx="${x}" cy="${y}" r="1.7" fill="#fff"/>`).join('')}` : wet || grey ? '' : `<circle class="glow" cx="${dusk ? 262 : 318}" cy="${dusk ? 186 : 126}" r="26" fill="${dusk ? '#f7e0a0' : '#fbdf86'}" opacity=".35"/><circle cx="${dusk ? 262 : 318}" cy="${dusk ? 186 : 126}" r="20" fill="${dusk ? '#f7e0a0' : '#fbdf86'}"/>`}
     ${m != null && m >= 9 ? ['#d9705f','#eeb05f','#f3db84','#8abd84','#6fa5c6'].map((c, i) => `<path d="M${196 + i * 5} 226a${82 - i * 5} ${82 - i * 5} 0 0 1 ${164 - i * 10} 0" fill="none" stroke="${c}" stroke-width="5" opacity=".8"/>`).join('') : ''}
-    ${cloud(214, 134, wet || grey ? 1 : .85)}${wet || grey ? cloud(268, 116, .9) + cloud(300, 150, .8) : cloud(290, 162, .6)}
+    ${cloud(134, 38, .3, wet || grey ? 1 : .9)}${cloud(164, 54, .78, .7)}${cloud(112, 46, .62, wet || grey ? .95 : .8)}${wet || grey ? cloud(150, 42, .05, .85) : ''}
+    ${night ? '<path class="shoot" d="M340 96l16-8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' : wet ? '' : [[150, 26, .5], [160, 26, .46], [144, 26, .43]].map(([y, d, o]) => `<g class="fly" style="--a:376px;--b:150px;${at(d, o)}"><path class="flap" d="M0 ${y}q4-6 8 0q4-6 8 0" fill="none" stroke="#3d4f57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
     <path d="M200 222q40-34 84-10t90-14v90H200z" fill="${far}"/><path d="M200 244q54-26 100-4t74-12v60H200z" fill="${mid}"/>${tree(238, 236, .7)}${tree(256, 241, .95)}${tree(345, 238, .8)}<path d="M200 264q70-20 174 0v30H200z" fill="${near}"/>
-    <g transform="translate(292 248) scale(.92)"><path d="M0 0h26v16H0z" fill="${night ? '#d9c9ad' : '#fbf3e0'}"/><path d="m-4 1 17-14L30 1z" fill="#b5574a"/><path d="M19-12h4v6h-4z" fill="#8f463d"/><path d="M4 5h6v6H4zM15 5h6v11h-6z" fill="${night || dusk ? '#ffd36f' : '#6d8c94'}"/></g>
+    <g transform="translate(292 248) scale(.92)"><path d="M0 0h26v16H0z" fill="${night ? '#d9c9ad' : '#fbf3e0'}"/><path d="m-4 1 17-14L30 1z" fill="#b5574a"/>${[0, 2, 4].map(d => `<circle class="puff" style="transform-origin:21px -14px;animation-delay:-${d}s" cx="21" cy="-14" r="4" fill="${night ? '#8f9bb5' : '#fff'}"/>`).join('')}<path d="M19-12h4v6h-4z" fill="#8f463d"/><path d="M4 5h6v6H4zM15 5h6v11h-6z" fill="${night || dusk ? '#ffd36f' : '#6d8c94'}"/></g>
     ${wet ? `<g class="rn" stroke="#eef5f6" stroke-width="1.8" stroke-linecap="round" opacity=".75">${Array.from({ length: 34 }, (_, i) => { const x = 206 + i * 47 % 170, y = 50 + i * 71 % 230; return `<path d="M${x} ${y}l-2.5 10"/>`; }).join('')}</g>` : ''}</g>
     <path d="M284 74v210M200 178h168" stroke="var(--frame)" stroke-width="6"/>
     <path d="M0 283h393v17H0z" fill="var(--wood)"/><path d="M0 295h393v5H0z" fill="var(--wood2)"/>
-    <g transform="translate(346 283) scale(.94)"><path d="M0-52C-16-56-20-42-17-33-10-34-3-38 0-52zM2-60C16-68 27-56 24-42 14-42 4-48 2-60zM1-44c14-4 22 4 21 13-9 2-18-2-21-13z" fill="#5d9763"/><path d="M1-24V-52M1-30l14-14M1-28l-12-12" stroke="#3f7449" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M-15-26h32l-4 26h-24z" fill="#cf7a5a"/><path d="M-17-29h36v7h-36z" fill="#b9654a"/></g>
-    <g transform="translate(176 283)"><path d="M0-24h25v18q0 6-6 6H6q-6 0-6-6z" fill="#f4efe0"/><path d="M25-19q10 0 9 7t-10 6" fill="none" stroke="#f4efe0" stroke-width="3.4"/><path d="M0-15h25v4H0z" fill="#5f8ab4"/><path class="tw" d="M8-30q-4-5 0-9t0-9M17-30q-4-5 0-9t0-9" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/></g></svg>`;
+    <g transform="translate(346 283) scale(.94)"><g class="sway" style="transform-origin:1px -26px"><path d="M0-52C-16-56-20-42-17-33-10-34-3-38 0-52zM2-60C16-68 27-56 24-42 14-42 4-48 2-60zM1-44c14-4 22 4 21 13-9 2-18-2-21-13z" fill="#5d9763"/><path d="M1-24V-52M1-30l14-14M1-28l-12-12" stroke="#3f7449" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><path d="M-15-26h32l-4 26h-24z" fill="#cf7a5a"/><path d="M-17-29h36v7h-36z" fill="#b9654a"/></g>
+    <g transform="translate(176 283)"><path d="M0-24h25v18q0 6-6 6H6q-6 0-6-6z" fill="#f4efe0"/><path d="M25-19q10 0 9 7t-10 6" fill="none" stroke="#f4efe0" stroke-width="3.4"/><path d="M0-15h25v4H0z" fill="#5f8ab4"/><g clip-path="url(#steam)" mask="url(#fade)">${[5, 12.5, 20].map((x, i) => `<path class="stm" style="animation-duration:${2.2 + i * .35}s" d="M${x} 0${'q-5-5 0-10t0-10'.repeat(5)}" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join('')}</g></g></svg>`;
 }
 
 /* ---------- sounds: made on the spot, no files ---------- */
@@ -615,7 +639,7 @@ const dial = (k, m = get(k).m) => { return `<div class="dial" data-k="${k}" role
 const W = {
   checkin: ['Today', 'Rate today, or see what you saved', () => { const k = today(), e = get(k), n = e.n.trim();
     if (e.m == null) return `<section class="w">${strip(k)}</section>`;
-    return `<section class="w"><div class="td"><button class="g" data-a="day" data-v="${k}" aria-label="Edit today. ${e.m}, ${WORDS[e.m]}"><span><b><span style="font-size:32px;margin-right:4px">${e.m}</span> ${WORDS[e.m]}</b><span class="sub">Today</span></span></button><button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star today">${ic('star')}</button></div>
+    return `<section class="w"><div class="td"><button class="g" data-a="day" data-v="${k}" aria-label="Edit today. ${e.m}, ${WORDS[e.m]}"><span class="px" style="${tint(e.m)}">${e.m}</span><span><b>${WORDS[e.m]}</b><span class="sub">Today</span></span></button><button class="ib ${e.b ? 'on' : ''}" data-a="star" data-k="${k}" aria-pressed="${e.b}" aria-label="Star today">${ic('star')}</button></div>
       <button class="tb" data-a="day" data-v="${k}"><span class="pic">${e.p[0] ? `<img class="t" alt="" data-ph="${e.p[0]}">` : ic('plus')}</span><span class="clip ${n ? '' : 'add'}">${n ? esc(n) : e.p[0] ? 'Add a short brief' : 'Add a picture and a short brief'}</span></button></section>`;
   }],
   month: ['Month', 'Your moods, month by month', () => {
@@ -760,8 +784,8 @@ function render(top) {
   }
   settle(v); settlePics(); capColor();
 }
-// The strip behind the clock matches the wall while the room is in view.
-function capColor() { $('#cap').style.background = ui.tab === 'home' && $('#view').scrollTop < 280 ? 'var(--tint)' : ''; }
+// On Home the wall carries on behind the clock and above the room, however far the page is pulled.
+function capColor() { const home = ui.tab === 'home', r = document.documentElement; r.classList.toggle('onhome', home); $('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue(home ? '--tint' : '--bg').trim(); }
 // After a small in-place change, bring the other widgets up to date once its animation is done.
 function renderSoon() { clearTimeout(late); late = setTimeout(() => { if (sliding || $('#view').contains(document.activeElement) && document.activeElement.matches('input,textarea')) return; render(); }, 480); }
 function go(tab) { ui.scroll[ui.tab] = $('#view').scrollTop; ui.tab = tab; render(); $('#view').scrollTop = ui.scroll[tab] || 0; }
@@ -770,7 +794,7 @@ function look() {
   r.toggleAttribute('data-dark', dark);
   ['bg', 'tint', 'inner', 'deep', 'accent', 'empty'].forEach((n, i) => r.style.setProperty('--' + n, L[i]));
   r.style.setProperty('--card', dark ? L[6] : '#fff'); r.style.setProperty('--hero', dark ? L[1] : L[3]); r.style.setProperty('--onhero', '#fff'); r.style.setProperty('--onaccent', inkOn(L[4]));
-  $('meta[name=theme-color]').content = L[0];
+  capColor();
 }
 
 /* ---------- day sheet ---------- */
@@ -1124,7 +1148,6 @@ document.addEventListener('visibilitychange', () => {
   checkIn();
 });
 addEventListener('pagehide', flush);
-$('#view').addEventListener('scroll', capColor, { passive: true });
 addEventListener('storage', e => { if (e.key === STORE && !stack.length) { S = load(); look(); render(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
 const vv = window.visualViewport;
