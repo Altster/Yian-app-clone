@@ -1,7 +1,7 @@
 // Offline support. The page is fetched fresh when online (so merged changes
 // show up on the next launch) and falls back to the saved copy when offline or slow.
 const CACHE = 'mood-journal-v1';
-const SHELL = ['./', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/young-serif.woff2'];
+const SHELL = ['./', 'manifest.json', 'icons/pixels-180.png', 'icons/pixels-192.png', 'icons/pixels-512.png', 'fonts/young-serif.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
