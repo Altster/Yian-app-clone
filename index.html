@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Mood journal-year in pixels</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <meta name="description" content="A private mood journal. Your year, one pixel per day.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -56,7 +56,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #view{--card:var(--bg);background:var(--bg)}
 .wrap{position:relative}
 .onhome,.onhome #cap{background:var(--tint)}
-.onhome .wrap:before{content:"";position:absolute;left:-16px;right:-16px;top:-1200px;height:1201px;background:var(--tint)}
+/* Pulled past its end, iOS shows the scroller's own background and nothing that sits above its content: wall on top, page below. */
+.onhome #view{background:linear-gradient(var(--tint) 50%,var(--bg) 50%);padding-left:0;padding-right:0}
+.onhome .wrap{max-width:none;min-height:100%;padding:0 max(16px,calc(50% - 280px));background:var(--bg)}
+.onhome .room{margin:0 calc(-1*max(16px,50% - 280px)) 20px}
 #view .card,#view .w,#view .yc:not(.main){background:none;padding:0;border-radius:0}
 #view .card{margin-bottom:22px}
 #view .ws{gap:30px}
@@ -73,6 +76,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .room h1{font-size:32px;line-height:1.05;color:var(--deep)}
 .room h1 small{display:block;font:600 15px/1.3 -apple-system,system-ui,sans-serif;margin-bottom:3px}
 .room .ib{color:var(--deep)}
+.room .wxb{display:block;min-height:44px;margin:-4px 0 0;font-size:15px;font-weight:600;color:var(--deep);text-decoration:underline;text-underline-offset:3px}
+.flake{animation:flake linear infinite}.bolt{animation:bolt 9s linear infinite;opacity:0}.mist{animation:mist 14s ease-in-out infinite alternate}
+@keyframes flake{from{transform:translate(0,-20px)}50%{transform:translate(8px,110px)}to{transform:translate(-4px,240px)}}@keyframes bolt{0%,92%,94.5%,97%,100%{opacity:0}93%,95.5%{opacity:.4}}@keyframes mist{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 .room .mate{position:absolute;left:18px;bottom:17px;width:158px;margin:0;flex-direction:column-reverse;align-items:flex-start;gap:9px}
 .room .pip{position:relative;z-index:1;width:104px;height:104px;margin-left:12px}
 .room .say{flex:none;max-width:100%;background:var(--bg);color:var(--ink);font-size:18px;padding:10px 13px}
@@ -555,8 +561,8 @@ function dayView(k, dated) {
 }
 /* ---------- Pip, the companion: a mood pixel with a face ---------- */
 function pipArt(m) {
-  // Pip is always glad to see you: the rating changes the color, and how big the smile is.
-  const c = m == null ? '#f0bf5f' : colors()[m], k = m == null ? '#17231f' : inkOn(c), l = m == null || m < 7 ? 'smile' : m < 9 ? 'good' : 'top';
+  // Pip keeps one color, the color of a 4. The rating only changes how big the smile is.
+  const c = colors()[4], k = inkOn(c), l = m == null || m < 7 ? 'smile' : m < 9 ? 'good' : 'top';
   const S = 'fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"', shine = k.toLowerCase() === '#fff' || k.toLowerCase() === '#ffffff' ? '#17231f' : '#fff';
   const mouth = { smile: `<path ${S} d="M43 67q7 7 14 0"/>`, good: '<path d="M42.5 66h15q-1 10-7.5 10t-7.5-10z"/>', top: '<path d="M41 65h18q-1 13-9 13t-9-13z"/>' }[l];
   const eye = x => `<circle cx="${x}" cy="60" r="6.2"/><circle cx="${x + 2}" cy="57.6" r="2.1" fill="${shine}"/>`;
@@ -580,22 +586,61 @@ function celebrate(m) { // Pip's thank-you once today is saved; quieter after a 
   setTimeout(() => { d.style.opacity = 0; }, 2000); setTimeout(() => d.remove(), 2300);
 }
 
-/* The room: Pip on the windowsill. Outside is the time of day, and the weather is today's mood. */
-function room(m) {
-  const h = new Date().getHours(), night = h < 6 || h >= 20, dusk = !night && h >= 17, dawn = h < 9 && !night, wet = m != null && m < 4, grey = m != null && m >= 4 && m < 6;
-  const sky = night ? '#26365a' : wet ? '#9fb1b8' : dusk ? '#f2b58a' : dawn ? '#f6d9b4' : grey ? '#c3d4d8' : '#a9d6e4', far = night ? '#33506a' : dusk ? '#b98a86' : wet ? '#7f9c96' : '#9cc4a4', mid = night ? '#2b4a4c' : dusk ? '#7f7f6c' : wet ? '#638577' : '#78ac7c', near = night ? '#213c36' : dusk ? '#566d55' : wet ? '#4c6f5c' : '#568f62';
+/* ---------- weather: optional, from Open-Meteo. Only a location rounded to about 10 km is kept and sent. */
+const WX = 'moodJournal.weather', SKY = { clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Foggy', rain: 'Rain', snow: 'Snow', storm: 'Thunderstorm' };
+let wx = {}; try { const w = JSON.parse(localStorage.getItem(WX)); if (w && typeof w === 'object') wx = w; } catch {}
+const saveWx = () => { try { localStorage.setItem(WX, JSON.stringify(wx)); } catch {} };
+const wxOn = () => Number.isFinite(wx.lat) && Number.isFinite(wx.lon), wxFresh = () => wxOn() && Date.now() - wx.at < 3 * 36e5 && Number.isFinite(wx.code);
+const kindOf = c => c < 2 ? 'clear' : c < 3 ? 'partly' : c < 45 ? 'cloudy' : c < 50 ? 'fog' : c >= 95 ? 'storm' : c >= 71 && c < 78 || c === 85 || c === 86 ? 'snow' : 'rain';
+const wxText = () => !wxOn() ? 'Off' : wxFresh() ? SKY[kindOf(wx.code)] : 'No update yet';
+let wxBusy = false;
+async function loadWx(force) {
+  if (!wxOn() || wxBusy || !force && Date.now() - wx.at < 15 * 6e4) return;
+  wxBusy = true; const { lat, lon } = wx;
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code&daily=sunrise,sunset&timezone=auto&forecast_days=1`, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json(), mins = t => { const m = /T(\d\d):(\d\d)/.exec(t); return m ? m[1] * 60 + +m[2] : null; };
+    if (wx.lat === lat && wx.lon === lon) { wx = { lat, lon, at: Date.now(), code: d.current.weather_code, rise: mins(d.daily.sunrise[0]), set: mins(d.daily.sunset[0]) }; saveWx(); drawScene(); }
+  } catch {} finally { wxBusy = false; }
+}
+function askWx() {
+  if (!navigator.geolocation) return toast('Location isn’t available here');
+  toast('Finding your weather…');
+  navigator.geolocation.getCurrentPosition(p => {
+    wx = { lat: Math.round(p.coords.latitude * 10) / 10, lon: Math.round(p.coords.longitude * 10) / 10, at: 0 }; saveWx(); refresh();
+    loadWx(true).then(() => { refresh(); toast(wxFresh() ? `Outside now: ${SKY[kindOf(wx.code)].toLowerCase()}` : 'Couldn’t get the weather. It will try again'); });
+  }, e => { wx = { no: true }; saveWx(); refresh(); toast(e.code === 1 ? 'Location is off. Allow it, then turn on Local weather in Settings' : 'Couldn’t find your location. Try again in Settings'); }, { maximumAge: 36e5, timeout: 15000 });
+}
+// What is outside: the part of the day from the real sunrise and sunset when known, and the sun or moon's place in the sky.
+function scene() {
+  const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), known = wxOn() && wx.rise != null && wx.set > wx.rise + 60, rise = known ? wx.rise : 405, set = known ? wx.set : 1110;
+  const part = n < rise - 30 || n >= set + 30 ? 'night' : n < rise + 75 ? 'dawn' : n >= set - 75 ? 'dusk' : 'day';
+  const f = part === 'night' ? ((n - set + 1440) % 1440) / (rise + 1440 - set) : Math.min(1, Math.max(0, (n - rise) / (set - rise)));
+  return { part, kind: wxFresh() ? kindOf(wx.code) : 'partly', x: Math.round((222 + 124 * f) / 2) * 2, y: Math.round((206 - 96 * Math.sin(Math.PI * f)) / 2) * 2 };
+}
+const sceneKey = () => Object.values(scene()).join();
+function drawScene() { const r = $('.room'); if (r && r.dataset.key !== sceneKey()) { r.firstElementChild.outerHTML = room(); r.dataset.key = sceneKey(); } }
+
+/* The room: Pip on the windowsill. The window shows the local time of day and weather. */
+function room() {
+  const { part, kind, x: sx, y: sy } = scene(), night = part === 'night', dusk = part === 'dusk', snow = kind === 'snow', wet = kind === 'rain' || kind === 'storm', grey = !['clear', 'partly'].includes(kind), low = part !== 'day';
+  const sky = grey ? { night: '#2d3547', dawn: '#c9bdb6', day: kind === 'storm' ? '#7f929c' : wet ? '#9fb1b8' : '#bfced3', dusk: '#a8939a' }[part] : { night: '#26365a', dawn: '#f6d9b4', day: '#a9d6e4', dusk: '#f2b58a' }[part];
+  const [far, mid, near] = snow ? night ? ['#5a6b85', '#72839b', '#8d9db2'] : ['#d3dfe4', '#e4ecee', '#f6f9f8'] : night ? ['#33506a', '#2b4a4c', '#213c36'] : dusk ? ['#b98a86', '#7f7f6c', '#566d55'] : grey ? ['#7f9c96', '#638577', '#4c6f5c'] : ['#9cc4a4', '#78ac7c', '#568f62'];
   const at = (dur, off = 0) => `animation-duration:${dur}s;animation-delay:${-((Date.now() / 1000 + off * dur) % dur).toFixed(2)}s`; // keeps its place when Home is redrawn
-  const cloud = (y, dur, off, o) => `<path class="fly" style="--a:138px;--b:372px;${at(dur, off)}" d="M0 ${y}a11 11 0 0 1 20-7 14 14 0 0 1 26 4 9 9 0 0 1 3 18h-46a8 8 0 0 1-3-15z" fill="${night ? '#5b6b8c' : wet ? '#dbe3e4' : '#fff'}" opacity="${o}"/>`;
-  const tree = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M-2 0h4v12h-4z" fill="#6b4c35"/><path class="sway" style="transform-origin:0 6px;transform-box:view-box;animation-duration:${3.4 + z}s" d="M0-34 13 4H-13z" fill="${night ? '#1b3630' : dusk ? '#40584a' : '#3f7a55'}"/></g>`;
+  const cloud = (y, dur, off, o) => `<path class="fly" style="--a:138px;--b:372px;${at(dur, off)}" d="M0 ${y}a11 11 0 0 1 20-7 14 14 0 0 1 26 4 9 9 0 0 1 3 18h-46a8 8 0 0 1-3-15z" fill="${night ? '#5b6b8c' : wet ? '#dbe3e4' : grey ? '#eef2f2' : '#fff'}" opacity="${o}"/>`;
+  const tree = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M-2 0h4v12h-4z" fill="#6b4c35"/><path class="sway" style="transform-origin:0 6px;transform-box:view-box;animation-duration:${3.4 + z}s" d="M0-34 13 4H-13z" fill="${night ? '#1b3630' : dusk ? '#40584a' : '#3f7a55'}"/>${snow ? '<path d="M0-34 5-19q-5 4-10 0z" fill="#fff"/>' : ''}</g>`;
   return `<svg viewBox="0 0 393 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><clipPath id="win"><path d="M204 283V158a80 80 0 0 1 160 0v125z"/></clipPath><clipPath id="steam"><path d="M-6-66h40v40H-6z"/></clipPath><linearGradient id="fg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="fade" maskUnits="userSpaceOnUse" x="-6" y="-66" width="40" height="40"><path d="M-6-66h40v40H-6z" fill="url(#fg)"/></mask></defs>
     <path d="M196 283V158a88 88 0 0 1 176 0v125z" fill="var(--frame)"/><g clip-path="url(#win)"><path d="M200 70h170v220H200z" fill="${sky}"/>
-    ${night ? `<circle cx="322" cy="128" r="17" fill="#f6ecc6"/><circle cx="314" cy="123" r="15" fill="${sky}"/>${[[232,132],[256,108],[286,150],[345,170],[300,98],[226,170]].map(([x, y], i) => `<circle class="tw" style="animation-delay:${-i * .7}s" cx="${x}" cy="${y}" r="1.7" fill="#fff"/>`).join('')}` : wet || grey ? '' : `<circle class="glow" cx="${dusk ? 262 : 318}" cy="${dusk ? 186 : 126}" r="26" fill="${dusk ? '#f7e0a0' : '#fbdf86'}" opacity=".35"/><circle cx="${dusk ? 262 : 318}" cy="${dusk ? 186 : 126}" r="20" fill="${dusk ? '#f7e0a0' : '#fbdf86'}"/>`}
-    ${m != null && m >= 9 ? ['#d9705f','#eeb05f','#f3db84','#8abd84','#6fa5c6'].map((c, i) => `<path d="M${196 + i * 5} 226a${82 - i * 5} ${82 - i * 5} 0 0 1 ${164 - i * 10} 0" fill="none" stroke="${c}" stroke-width="5" opacity=".8"/>`).join('') : ''}
-    ${cloud(134, 38, .3, wet || grey ? 1 : .9)}${cloud(164, 54, .78, .7)}${cloud(112, 46, .62, wet || grey ? .95 : .8)}${wet || grey ? cloud(150, 42, .05, .85) : ''}
-    ${night ? '<path class="shoot" d="M340 96l16-8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' : wet ? '' : [[150, 26, .5], [160, 26, .46], [144, 26, .43]].map(([y, d, o]) => `<g class="fly" style="--a:376px;--b:150px;${at(d, o)}"><path class="flap" d="M0 ${y}q4-6 8 0q4-6 8 0" fill="none" stroke="#3d4f57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
+    ${grey ? '' : night ? `<circle cx="${sx}" cy="${sy}" r="17" fill="#f6ecc6"/><circle cx="${sx - 8}" cy="${sy - 5}" r="15" fill="${sky}"/>${[[232,132],[256,108],[286,150],[345,170],[300,98],[226,170],[318,186],[262,190]].map(([x, y], i) => `<circle class="tw" style="animation-delay:${-i * .7}s" cx="${x}" cy="${y}" r="1.7" fill="#fff"/>`).join('')}` : `<circle class="glow" cx="${sx}" cy="${sy}" r="26" fill="${low ? '#f7e0a0' : '#fbdf86'}" opacity=".35"/><circle cx="${sx}" cy="${sy}" r="20" fill="${low ? '#f7e0a0' : '#fbdf86'}"/>`}
+    ${kind === 'storm' ? '<path class="bolt" d="M200 70h170v220H200z" fill="#fff"/><path class="bolt" d="m262 120-14 34h11l-8 32 24-42h-12l9-24z" fill="#ffe28a"/>' : ''}
+    ${cloud(134, 38, .3, grey ? 1 : .9)}${kind === 'clear' ? '' : cloud(164, 54, .78, .7) + cloud(112, 46, .62, grey ? .95 : .8)}${grey ? cloud(150, 42, .05, .9) + cloud(122, 50, .92, .95) : ''}
+    ${night ? grey ? '' : '<path class="shoot" d="M340 96l16-8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' : grey ? '' : [[150, 26, .5], [160, 26, .46], [144, 26, .43]].map(([y, d, o]) => `<g class="fly" style="--a:376px;--b:150px;${at(d, o)}"><path class="flap" d="M0 ${y}q4-6 8 0q4-6 8 0" fill="none" stroke="#3d4f57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
     <path d="M200 222q40-34 84-10t90-14v90H200z" fill="${far}"/><path d="M200 244q54-26 100-4t74-12v60H200z" fill="${mid}"/>${tree(238, 236, .7)}${tree(256, 241, .95)}${tree(345, 238, .8)}<path d="M200 264q70-20 174 0v30H200z" fill="${near}"/>
-    <g transform="translate(292 248) scale(.92)"><path d="M0 0h26v16H0z" fill="${night ? '#d9c9ad' : '#fbf3e0'}"/><path d="m-4 1 17-14L30 1z" fill="#b5574a"/>${[0, 2, 4].map(d => `<circle class="puff" style="transform-origin:21px -14px;animation-delay:-${d}s" cx="21" cy="-14" r="4" fill="${night ? '#8f9bb5' : '#fff'}"/>`).join('')}<path d="M19-12h4v6h-4z" fill="#8f463d"/><path d="M4 5h6v6H4zM15 5h6v11h-6z" fill="${night || dusk ? '#ffd36f' : '#6d8c94'}"/></g>
-    ${wet ? `<g class="rn" stroke="#eef5f6" stroke-width="1.8" stroke-linecap="round" opacity=".75">${Array.from({ length: 34 }, (_, i) => { const x = 206 + i * 47 % 170, y = 50 + i * 71 % 230; return `<path d="M${x} ${y}l-2.5 10"/>`; }).join('')}</g>` : ''}</g>
+    <g transform="translate(292 248) scale(.92)"><path d="M0 0h26v16H0z" fill="${night ? '#d9c9ad' : '#fbf3e0'}"/><path d="m-4 1 17-14L30 1z" fill="${snow ? '#fff' : '#b5574a'}"/>${[0, 2, 4].map(d => `<circle class="puff" style="transform-origin:21px -14px;animation-delay:-${d}s" cx="21" cy="-14" r="4" fill="${night ? '#8f9bb5' : '#fff'}"/>`).join('')}<path d="M19-12h4v6h-4z" fill="#8f463d"/><path d="M4 5h6v6H4zM15 5h6v11h-6z" fill="${night || dusk || wet || kind === 'fog' ? '#ffd36f' : '#6d8c94'}"/></g>
+    ${wet ? `<g class="rn" stroke="#eef5f6" stroke-width="1.8" stroke-linecap="round" opacity=".75">${Array.from({ length: 34 }, (_, i) => { const x = 206 + i * 47 % 170, y = 50 + i * 71 % 230; return `<path d="M${x} ${y}l-2.5 10"/>`; }).join('')}</g>` : ''}
+    ${snow ? Array.from({ length: 30 }, (_, i) => `<circle class="flake" style="${at(7 + i % 5, i * .37 % 1)}" cx="${206 + i * 47 % 158}" cy="66" r="${1.5 + i % 3 * .6}" fill="#fff"/>`).join('') : ''}
+    ${kind === 'fog' ? [[150, .35], [184, .5], [214, .6], [244, .55]].map(([y, o], i) => `<rect class="mist" style="animation-delay:${-i * 5}s" x="180" y="${y}" width="210" height="20" rx="10" fill="${night ? '#8792a6' : '#f1f4f3'}" opacity="${o}"/>`).join('') : ''}</g>
     <path d="M284 74v210M200 178h168" stroke="var(--frame)" stroke-width="6"/>
     <path d="M0 283h393v17H0z" fill="var(--wood)"/><path d="M0 295h393v5H0z" fill="var(--wood2)"/>
     <g transform="translate(346 283) scale(.94)"><g class="sway" style="transform-origin:1px -26px"><path d="M0-52C-16-56-20-42-17-33-10-34-3-38 0-52zM2-60C16-68 27-56 24-42 14-42 4-48 2-60zM1-44c14-4 22 4 21 13-9 2-18-2-21-13z" fill="#5d9763"/><path d="M1-24V-52M1-30l14-14M1-28l-12-12" stroke="#3f7449" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><path d="M-15-26h32l-4 26h-24z" fill="#cf7a5a"/><path d="M-17-29h36v7h-36z" fill="#b9654a"/></g>
@@ -663,7 +708,7 @@ const V = {
   home() {
     const t = today();
     const m = get(t).m;
-    return `<div class="room">${room(m)}<header class="head"><div><h1><small>${fmt(t, { weekday: 'long' })}</small>${fmt(t, { day: 'numeric', month: 'long' })}</h1></div>${gear}</header><div class="mate" data-mate="${t}">${pip(m)}<div class="say" aria-live="polite">${m == null ? asks() : rests(m)}</div></div></div>` + demoBar() +
+    return `<div class="room" data-key="${sceneKey()}">${room()}<header class="head"><div><h1><small>${fmt(t, { weekday: 'long' })}</small>${fmt(t, { day: 'numeric', month: 'long' })}</h1>${wxOn() || wx.no ? '' : '<button class="wxb" data-a="wx">Use my local weather</button>'}</div>${gear}</header><div class="mate" data-mate="${t}">${pip(m)}<div class="say" aria-live="polite">${m == null ? asks() : rests(m)}</div></div></div>` + demoBar() +
       (!standalone() && !S.set.tip ? `<div class="card"><div class="ct">Put this on your Home Screen first<button class="link" data-a="tip">Dismiss</button></div><p class="sub">In Safari, tap Share, then Add to Home Screen, and journal from that icon. The Home Screen app keeps its own data, so anything you write here in Safari won’t appear there.</p></div>` : '') +
       `<div class="ws">${S.set.widgets.map(w => W[w][2]()).join('')}</div>`;
   },
@@ -931,7 +976,7 @@ function settings() {
     <p class="sec">Appearance</p>${seg('theme', [['auto','Automatic'],['light','Light'],['dark','Dark']], S.set.theme)}
     <div class="looks">${Object.entries(LOOKS).map(([id, L]) => { const c = L[document.documentElement.hasAttribute('data-dark') ? 2 : 1]; return `<button data-a="look" data-v="${id}" class="${id === S.set.look ? 'on' : ''}" aria-pressed="${id === S.set.look}"><span style="background:${c[1]}">${[7,5,8,4,6,9,3,7,10,6,8,5].map(m => `<i style="background:${colors()[m]}"></i>`).join('')}</span>${L[0]}</button>`; }).join('')}</div>
     <p class="sec">Mood colors</p><div class="card flush">${[...Object.entries(PALETTES), ['custom', ['Custom', S.set.custom]]].map(([id, [n, c]]) => `<button class="row" data-a="palette" data-v="${id}" aria-pressed="${id === S.set.palette}"><span class="g">${n}</span><span class="sw">${c.map(h => `<i style="background:${h}"></i>`).join('')}</span><span style="color:var(--accent);${id === S.set.palette ? '' : 'visibility:hidden'}">${ic('check')}</span></button>`).join('')}${S.set.palette === 'custom' ? `<button class="row" data-a="customColors"><span class="g">Edit custom colors</span>${chev}</button>` : ''}</div>
-    <p class="sec">Journal</p><div class="card flush"><button class="row" data-a="sound" role="switch" aria-checked="${S.set.sound}"><span class="g">Sound effects</span><span class="v">${S.set.sound ? 'On' : 'Off'}</span></button><button class="row" data-a="widgets"><span class="g">Home widgets</span><span class="v">${S.set.widgets.length}</span>${chev}</button></div>
+    <p class="sec">Journal</p><div class="card flush"><button class="row" data-a="sound" role="switch" aria-checked="${S.set.sound}"><span class="g">Sound effects</span><span class="v">${S.set.sound ? 'On' : 'Off'}</span></button><button class="row" data-a="wx" role="switch" aria-checked="${wxOn()}"><span class="g">Local weather<small>Rough location only. Data by Open-Meteo.com</small></span><span class="v">${wxText()}</span></button><button class="row" data-a="widgets"><span class="g">Home widgets</span><span class="v">${S.set.widgets.length}</span>${chev}</button></div>
     <p class="sec">Privacy</p><div class="card flush"><button class="row" data-a="pin"><span class="g">Passcode lock</span><span class="v">${S.set.pin ? 'On' : 'Off'}</span>${chev}</button></div><p class="foot">Asks for a 4-digit code when the app opens and after a minute away. It keeps casual eyes out; it doesn’t encrypt your data.</p>
     <p class="sec">Backup</p><div class="card flush"><button class="row" data-a="export"><span class="g">Export backup</span>${chev}</button><button class="row" data-a="import"><span class="g">Restore from backup</span>${chev}</button></div><p class="foot">Everything is stored only on this iPhone. Deleting the app from your Home Screen deletes your journal, so export a backup now and then.</p>
     <p class="sec">Try it out</p><div class="card flush"><button class="row" data-a="${DEMO ? 'sampleOff' : 'sampleOn'}"><span class="g">${DEMO ? 'Leave sample data' : 'Try with sample data'}</span>${chev}</button></div><p class="foot">${DEMO ? 'You’re looking at made-up days. Leaving deletes them and brings your own journal back.' : 'Opens two years of made-up days and pictures so you can try everything. Your own journal is kept separately and comes back when you leave.'}</p>
@@ -1007,7 +1052,7 @@ function lock() {
   pad4('Enter passcode', { check: async p => await digest(S.set.pin.salt, p) === S.set.pin.hash,
     forgot: async el => { if (await ask('Forgot your passcode?', 'It can’t be recovered. The only way back in is to erase this journal and restore a backup.', 'Erase journal', true) && await ask('Erase everything?', DEMO ? 'Only the sample data is deleted.' : 'All moods, notes and photos on this iPhone will be deleted.', 'Erase', true)) { await wipe(); el.remove(); } } });
 }
-async function wipe() { await tx('readwrite', s => { s.clear(); }).catch(() => {}); thumbs.clear(); while (stack.length) stack.pop().el.remove(); shield(); S = starter(); S.set.tip = true; save(); look(); ui.day = today(); ui.tab = 'home'; ui.scroll = {}; render(true); }
+async function wipe() { if (!DEMO) { wx = {}; try { localStorage.removeItem(WX); } catch {} } await tx('readwrite', s => { s.clear(); }).catch(() => {}); thumbs.clear(); while (stack.length) stack.pop().el.remove(); shield(); S = starter(); S.set.tip = true; save(); look(); ui.day = today(); ui.tab = 'home'; ui.scroll = {}; render(true); }
 
 /* ---------- actions ---------- */
 const A = {
@@ -1022,6 +1067,7 @@ const A = {
   tip() { S.set.tip = true; save(); render(); },
   clearMood(_, el) { setMood(el.dataset.k, null); }, step(v, el) { const k = el.dataset.k, m = k === 'new' ? fresh.m : get(k).m; setMood(k, m == null ? 5 : Math.max(0, Math.min(10, m + +v))); },
   sampleOn, sampleOff,
+  wx: () => { if (!wxOn()) return askWx(); wx = { no: true }; saveWx(); refresh(); },
   sound() { S.set.sound = !S.set.sound; save(); redraw(); play('star'); },
   pet(_, el) { hop(el); play('pet'); },
   peek(k) { ui.sel = ui.sel === k ? null : k; render(); if (ui.sel) { const d = $('.dv'); d && d.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
@@ -1140,6 +1186,8 @@ $('#pickBackup').addEventListener('change', async e => {
 
 /* ---------- lifecycle ---------- */
 let away = 0;
+const outside = () => { if (document.hidden) return; drawScene(); loadWx(); };
+setInterval(outside, 6e4); document.addEventListener('visibilitychange', outside); addEventListener('online', outside); outside();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { away = Date.now(); flush(); return; }
   if (away && Date.now() - away > 60000) lock();
