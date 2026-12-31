@@ -7,7 +7,7 @@ A private daily mood journal for one person, used one-handed on an iPhone. Plain
 - **Star:** the one mark a day can carry. It appears on that day everywhere: month, year, pictures, Timeline and the full picture.
 - **Check-in:** a popup with the dial, the picture and the brief appears whenever the app opens and today is not rated. It saves only on Save.
 - **Earlier days are view-only:** tapping one shows it, never an editor. In the Home month it opens under the calendar; elsewhere it is a sheet. Edit works on a copy, and saving, starring or deleting on any day but today asks first.
-- **Pip:** the companion, a mood pixel with a face. It asks about today in the check-in popup and on Home, reacts to the rating, and says thank you once. It never nags, shows guilt or appears on past days, and it stays quiet and kind after a low day (no confetti, a softer sound).
+- **Pip:** the companion, a mood pixel with a face. It asks about today in the check-in popup and on Home, reacts to the rating, and says thank you once. It never nags, shows guilt or appears on past days, and is always happy to see the person, whatever the rating. A low day changes the words, the sound and the confetti, never Pip's smile.
 - **Sound:** short synthesized notes, no files. Ratings play a rising scale. Always optional in Settings, and never stops music already playing.
 - **Navigation:** Home, the year (named after the current year, 2027 at the earliest), Timeline and Stats, around a central Add button, because adding an entry is the core action. Settings sits behind the header icon. Days open as sheets with a visible Done.
 - **Calendar tab:** two views. Moods shows a whole year of pixels; Pictures shows one month per page, swiped sideways, because a year of pictures on one screen is too cluttered.
@@ -17,6 +17,6 @@ A private daily mood journal for one person, used one-handed on an iPhone. Plain
 - **Surfaces:** content sits straight on the page, grouped by space and hairlines. Never a stack of rounded cards. Only the Stats headline and grouped rows in sheets have a surface. Pictures look like prints, with a pale border.
 - **Shape:** radii 8, 12 and 18; sheets 28.
 - **Type:** Young Serif (`fonts/`, OFL) for titles, big numbers and Pip. The system font for everything read or tapped at small sizes.
-- **Motion:** presses scale to 0.96; the segmented thumb, checkmarks and sheets move on springs or strong ease-out; a newly rated day pops once in the calendar. Only Pip moves on its own: a slow bob and a blink. Reduced motion turns it all off.
+- **Motion:** presses scale to 0.96; the segmented thumb, checkmarks and sheets move on springs or strong ease-out; a newly rated day pops once in the calendar. Only Pip and the room move on their own: steam, clouds, birds, leaves, smoke and rain, all slow, and in step after a redraw. Reduced motion turns it all off.
 - **Icons:** one line-icon set in `ICON`; filled means on.
 - **Offline:** always. No network requests beyond the app's own files.
