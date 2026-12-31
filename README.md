@@ -14,3 +14,7 @@ Each day is one rating from 0 to 10, one picture and a short brief, and can be s
 ## Sample data
 
 Settings, Try with sample data opens made-up days and pictures. It uses its own storage (`moodJournal.sample` and the `moodJournalSample` picture database), so the real journal is never touched, and leaving deletes it.
+
+## Local weather
+
+Optional. If turned on, the app asks for the phone's location, rounds it to about 10 km, stores it on the phone and sends it to [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) for the weather, sunrise and sunset. Nothing from the journal is sent.
