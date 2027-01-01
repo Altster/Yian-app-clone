@@ -21,7 +21,7 @@ Optional. If turned on, the app asks for the phone's location, rounds it to abou
 
 ## How data is stored
 
-Everything stays on the phone; there is no account or server.
+Everything stays on the phone unless GitHub backup is turned on; there is no account or server of ours.
 
 - Journal (ratings, briefs, stars, settings): `localStorage`, key `moodJournal.v1`. Every save is read back to confirm it.
 - Pictures: IndexedDB `moodJournal`, shrunk to 1200 px.
@@ -29,4 +29,14 @@ Everything stays on the phone; there is no account or server.
 - Pictures are deleted only once neither the journal nor any safety copy uses them.
 - Backups: a JSON file with one picture per line, so large journals never have to fit in memory. Incomplete files are refused.
 
-None of this is encrypted, and all of it is removed if the app is deleted. Only an exported backup survives that.
+On the phone none of this is encrypted, and all of it is removed if the app is deleted. Only an exported file or a GitHub backup survives that.
+
+### GitHub backup (optional)
+
+One way, from the phone to a **private** repository the person owns; public ones are refused. Never use this repository for it.
+
+- `key.json`: a random AES-256 key, locked with the backup password (PBKDF2-SHA256, 600,000 rounds).
+- `journal.bin`, `photos/<id>.bin`: gzip, then AES-256-GCM with the file's path as associated data.
+- GitHub can still see file sizes, the number of pictures and when they were added.
+- The access key (fine-grained, one repository, Contents: read and write) is kept in IndexedDB on the phone. It is never exported.
+- Only one phone backs up at a time. Connecting a new one restores from the repository and takes over; the old one stops.
