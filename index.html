@@ -468,21 +468,24 @@ function clean(raw) {
   return s;
 }
 const starter = () => clean({});
+let savedAt = 0, lost = false; // when the journal was last saved, and whether the main copy was missing or unreadable
 function load() {
-  let raw = null;
+  let raw = null; lost = true;
   try { raw = localStorage.getItem(STORE); } catch {}
   if (!raw) return starter();
-  try { return clean(JSON.parse(raw)); }
-  catch { try { localStorage.setItem(STORE + '.damaged', raw); } catch {} return starter(); }
+  try { const j = JSON.parse(raw); if (!j || typeof j !== 'object' || !j.entries) throw 0; lost = false; savedAt = Number.isFinite(j.at) ? j.at : 0; return clean(j); }
+  catch { lost = true; try { localStorage.setItem(STORE + '.damaged', raw); } catch {} return starter(); }
 }
 let S, dirty = 0;
+const pack = () => JSON.stringify({ ...S, at: savedAt });
 function save() {
   clearTimeout(dirty); dirty = 0;
-  try { localStorage.setItem(STORE, JSON.stringify(S)); return true; }
+  savedAt = Math.max(Date.now(), savedAt + 1); mirrorSoon(); // always moves forward, even if the clock is set back
+  try { const j = pack(); localStorage.setItem(STORE, j); if (localStorage.getItem(STORE) !== j) throw 0; return true; }
   catch { toast('Couldn’t save: this iPhone’s storage for the app is full. Export a backup in Settings.'); return false; }
 }
 const saveSoon = () => { clearTimeout(dirty); dirty = setTimeout(save, 300); };
-const flush = () => { if (dirty) save(); };
+const flush = () => { if (dirty) save(); if (mirT) mirror(); };
 const BLANK = { m: null, n: '', l: '', b: false, d: [], t: [], p: [] };
 const get = k => S.entries[k] || BLANK;
 const hasAny = e => !!e && (e.m != null || !!e.n.trim() || !!e.l || e.b || e.d.length > 0 || e.t.length > 0 || e.p.length > 0);
@@ -491,7 +494,8 @@ function edit(k, fn, soon) {
   const e = S.entries[k] || (S.entries[k] = { ...BLANK, d: [], t: [], p: [] });
   fn(e);
   if (!hasAny(e)) delete S.entries[k];
-  soon ? saveSoon() : save();
+  if (soon) { saveSoon(); return true; }
+  return save();
 }
 const keys = () => Object.keys(S.entries).filter(k => shown(S.entries[k])).sort();
 const colors = () => S.set.palette === 'custom' ? S.set.custom : PALETTES[S.set.palette][1];
@@ -504,31 +508,73 @@ const tint = m => m == null ? '' : `background:${colors()[m]};color:${inkOn(colo
 
 const PHOTOS = DEMO ? 'moodJournalSample' : 'moodJournal';
 /* Photos live in IndexedDB: localStorage is capped near 5 MB, a few dozen photos. */
-let dbp = null;
-function db() {
-  return dbp || (dbp = new Promise((ok, no) => {
-    const r = indexedDB.open(PHOTOS, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' });
-    r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); };
-    r.onerror = () => { dbp = null; no(r.error); };
+function vault(name, store) { // one small database; returns a function that runs one transaction in it
+  let open = null;
+  const db = () => open || (open = new Promise((ok, no) => {
+    const r = indexedDB.open(name, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(store, { keyPath: 'id' });
+    r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { r.result.close(); open = null; }; ok(r.result); };
+    r.onerror = () => { open = null; no(r.error); };
   }));
+  return async function run(mode, fn, again = true) {
+    try {
+      const d = await db();
+      return await new Promise((ok, no) => {
+        const t = d.transaction(store, mode, { durability: mode === 'readwrite' ? 'strict' : 'default' }), q = fn(t.objectStore(store));
+        t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error);
+      });
+    } catch (e) {
+      open = null; // iOS can drop the connection while the app is in the background
+      if (again && e && e.name !== 'QuotaExceededError') return run(mode, fn, false);
+      throw e;
+    }
+  };
 }
-async function tx(mode, fn, again = true) {
-  try {
-    const d = await db();
-    return await new Promise((ok, no) => {
-      const t = d.transaction('photos', mode), q = fn(t.objectStore('photos'));
-      t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error);
+const tx = vault(PHOTOS, 'photos');
+
+/* Safety copies: the journal again, in its own database. "now" follows every save, "day-…" is how each of the last
+   KEEP days ended, and "before" is the journal as it was before the last restore. Sample data has none. */
+const KEEP = 14, safe = vault('moodJournalCopies', 'copies');
+let mirT = 0, mirQ = Promise.resolve(), ready = Promise.resolve();
+const mirrorSoon = () => { if (DEMO) return; clearTimeout(mirT); mirT = setTimeout(mirror, 400); };
+function mirror() {
+  clearTimeout(mirT); mirT = 0; if (DEMO) return mirQ;
+  return mirQ = mirQ.then(() => ready).then(() => {
+    const json = pack(), at = savedAt, days = keys().length;
+    return safe('readwrite', s => {
+      s.put({ id: 'now', at, days, json }); if (days) s.put({ id: 'day-' + today(), at, days, json });
+      const q = s.getAllKeys(); q.onsuccess = () => q.result.filter(k => k.startsWith('day-')).sort().slice(0, -KEEP).forEach(k => s.delete(k)); return q;
     });
-  } catch (e) {
-    dbp = null; // iOS can drop the connection while the app is in the background
-    if (again && e && e.name !== 'QuotaExceededError') return tx(mode, fn, false);
-    throw e;
-  }
+  }).catch(() => {});
 }
+const copies = async () => (await safe('readonly', s => s.getAll())).sort((a, b) => b.at - a.at);
+const keepBefore = () => keys().length ? safe('readwrite', s => s.put({ id: 'before', at: Date.now(), days: keys().length, json: pack() })) : null;
+// At launch: bring the journal back if the main copy is missing, damaged or older than the safety copy.
+async function reconcile() {
+  const was = savedAt, gone = lost;
+  for (const c of await copies()) {
+    if (c.id === 'before' || !gone && (c.at <= was || savedAt !== was)) continue;
+    let s; try { const j = JSON.parse(c.json); if (!j.entries) throw 0; s = clean(j); } catch { continue; }
+    if (gone && !Object.keys(s.entries).length) continue;
+    Object.assign(s.entries, gone ? S.entries : {}); S = s; savedAt = Math.max(savedAt, c.at); lost = false; save();
+    while (stack.length) stack.pop().el.remove(); shield(); look(); render(true); lock(); checkIn();
+    if (gone) toast('Your journal was brought back from its safety copy');
+    return;
+  }
+  if (gone) lost = false; // nothing to bring back: this is a new journal
+}
+const picsOf = s => Object.values(obj(s.entries)).flatMap(e => arr(obj(e).p));
+// Pictures are only cleared once neither the journal nor any safety copy uses them, and never on the day they were added.
+async function sweep() {
+  await ready; if (DEMO || lost || !keys().length) return;
+  const all = await copies(); if (!all.length) return;
+  const used = new Set(picsOf(S)); all.forEach(c => picsOf(JSON.parse(c.json)).forEach(i => used.add(i)));
+  const old = (await tx('readonly', s => s.getAllKeys())).filter(i => !used.has(i) && parseInt(i.slice(0, 8), 36) < Date.now() - 864e5);
+  if (old.length) await tx('readwrite', s => { old.forEach(i => s.delete(i)); });
+}
+
 const thumbs = new Map();
 const getPhoto = id => tx('readonly', s => s.get(id));
-const dropPhotos = ids => { ids.forEach(i => thumbs.delete(i)); return tx('readwrite', s => { ids.forEach(i => s.delete(i)); }).catch(() => {}); };
 async function hydrate() {
   for (const im of document.querySelectorAll('img[data-ph]')) {
     const id = im.dataset.ph; im.removeAttribute('data-ph');
@@ -749,7 +795,7 @@ const V = {
     const m = get(t).m;
     return `<div class="room" data-key="${sceneKey()}">${room()}<header class="head"><div><h1><small>${fmt(t, { weekday: 'long' })}</small>${fmt(t, { day: 'numeric', month: 'long' })}</h1>${wxOn() || wx.no ? '' : '<button class="wxb" data-a="wx">Use my local weather</button>'}</div>${gear}</header><div class="mate" data-mate="${t}">${pip(m)}<div class="say" aria-live="polite">${m == null ? asks() : rests(m)}</div></div></div>` + demoBar() +
       (!standalone() && !S.set.tip ? `<div class="card"><div class="ct">Put this on your Home Screen first<button class="link" data-a="tip">Dismiss</button></div><p class="sub">In Safari, tap Share, then Add to Home Screen, and journal from that icon. The Home Screen app keeps its own data, so anything you write here in Safari won’t appear there.</p></div>` : '') +
-      `<div class="ws">${S.set.widgets.map(w => W[w][2]()).join('')}</div>`;
+      `${!DEMO && keys().length >= 7 && Date.now() - (bk.at || 0) > 30 * 864e5 && Date.now() - (bk.later || 0) > 7 * 864e5 ? `<div class="card"><div class="ct">${bk.at ? 'Time for a new backup' : 'Keep a copy of your journal'}<button class="link" data-a="later">Later</button></div><p class="sub">It’s stored only on this iPhone. Save a backup to Files so you can’t lose it.</p><button class="btn soft" style="margin-top:12px" data-a="export">Back up now</button></div>` : ''}<div class="ws">${S.set.widgets.map(w => W[w][2]()).join('')}</div>`;
   },
   year() {
     if (ui.yv === 'pics') return pictureCalendar();
@@ -909,19 +955,19 @@ async function savePast() {
   const f = fresh, e = get(f.k), w = [f.m !== e.m && 'rating', f.p && 'picture', f.n.trim() !== e.n.trim() && 'brief'].filter(Boolean);
   if (!w.length) return close();
   if (!await sure(f.k, `The ${w.join(' and ').replace(' and ', w.length > 2 ? ', ' : ' and ')} will be ${shown(e) ? 'changed' : 'added'}.`) || fresh !== f) return;
-  await saveNew(); play('done'); toast('Changes saved');
+  if (await saveNew()) { play('done'); toast('Changes saved'); }
 }
 const sure = (k, msg) => k === today() ? true : ask(`Change ${dayName(k)}?`, msg, 'Change', false);
 const canSave = () => { const o = stack.at(-1); if (o && o.kind === 'new') o.el.querySelector('[data-a=sheetRight]').disabled = fresh.m == null && !fresh.past; };
 async function setPicture(k, p) {
   await tx('readwrite', s => s.put(p)); thumbs.set(p.id, p.thumb);
-  const old = get(k).p[0]; edit(k, e => { e.p = [p.id, ...e.p.slice(1)]; }); if (old) dropPhotos([old]);
+  return edit(k, e => { e.p = [p.id, ...e.p.slice(1)]; }); // the old picture stays until no copy needs it
 }
 async function saveNew() {
   const f = fresh; if (!f || (f.m == null && !f.past) || f.busy) return; f.busy = true;
-  edit(f.k, e => { e.m = f.m; e.n = f.n.trim(); });
-  if (f.p) try { await setPicture(f.k, f.p); } catch { toast('Rating saved, but the picture didn’t fit on this iPhone'); }
-  ui.pop = f.k; if (fresh === f) close(); if (!f.past && f.k === today()) celebrate(f.m);
+  let ok = edit(f.k, e => { e.m = f.m; e.n = f.n.trim(); });
+  if (f.p) try { ok = await setPicture(f.k, f.p) && ok; } catch { toast('Rating saved, but the picture didn’t fit on this iPhone'); }
+  ui.pop = f.k; if (fresh === f) close(); if (ok && !f.past && f.k === today()) celebrate(f.m); return ok;
 }
 const widgetSheet = () => sheet({ title: 'Home widgets', full: true, body: () => { const on = S.set.widgets, off = WIDGETS.filter(w => !on.includes(w));
   return `<p class="sec">On your Home tab</p><div class="card flush">${on.map((w, i) => `<div class="row"><span class="g">${W[w][0]}<small>${W[w][1]}</small></span><button class="ib" style="margin:-6px" data-a="wMove" data-k="${w}" data-v="-1" aria-label="Move ${W[w][0]} up" ${i ? '' : 'disabled'}>${ic('upa')}</button><button class="ib" style="margin:-6px" data-a="wMove" data-k="${w}" data-v="1" aria-label="Move ${W[w][0]} down" ${i < on.length - 1 ? '' : 'disabled'}>${ic('dna')}</button><button class="ib" style="margin:-6px;color:var(--red)" data-a="wOff" data-v="${w}" aria-label="Remove ${W[w][0]}">${ic('minus')}</button></div>`).join('') || '<div class="row sub">No widgets. Add one below.</div>'}</div>` +
@@ -931,7 +977,7 @@ const widgetSheet = () => sheet({ title: 'Home widgets', full: true, body: () =>
 const stack = [];
 function sheet(o) { // {title, body(), left, right, onRight, full, onClose}
   const el = document.createElement('div');
-  el.innerHTML = `<div class="scrim" data-a="close"></div><section class="sheet ${o.full ? 'full' : ''}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="sh"><button data-a="close">${o.left ?? ''}</button><h2>${esc(o.title)}</h2><button data-a="sheetRight">${o.right ?? 'Done'}</button></div><div class="sb"></div></section>`;
+  el.innerHTML = `<div class="scrim" data-a="close"></div><section class="sheet ${o.full ? 'full' : ''}" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><div class="sh">${o.left ? `<button data-a="close">${o.left}</button>` : '<button disabled aria-hidden="true" tabindex="-1"></button>'}<h2>${esc(o.title)}</h2><button data-a="sheetRight">${o.right ?? 'Done'}</button></div><div class="sb"></div></section>`;
   o.el = el; stack.push(o); $('#sheets').append(el); redraw(o); shield();
   const d = el.querySelector('.sheet'); d.tabIndex = -1; d.focus({ preventScroll: true });
   return o;
@@ -958,12 +1004,12 @@ function ask(title, msg, yes, bad, no = 'Cancel') {
   });
 }
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3200); }
-function shareSheet(title, blob, name, note) {
+function shareSheet(title, blob, name, note, done = () => {}) {
   const url = URL.createObjectURL(blob), file = new File([blob], name, { type: blob.type });
   sheet({ title, right: 'Done', onClose: () => setTimeout(() => URL.revokeObjectURL(url), 1000), body: () => `${blob.type.startsWith('image') ? `<img class="prev" alt="Preview" src="${url}">` : ''}${note ? `<p class="foot" style="margin-top:0">${note}</p>` : ''}<button class="btn" data-a="shareFile">Share or save</button>`,
     share: async () => {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-      const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return done(); } catch (e) { if (e.name === 'AbortError') return; } }
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); done();
     } });
 }
 
@@ -1014,7 +1060,7 @@ function settings() {
     <p class="sec">Mood colors</p><div class="card flush">${[...Object.entries(PALETTES), ['custom', ['Custom', S.set.custom]]].map(([id, [n, c]]) => `<button class="row" data-a="palette" data-v="${id}" aria-pressed="${id === S.set.palette}"><span class="g">${n}</span><span class="sw">${c.map(h => `<i style="background:${h}"></i>`).join('')}</span><span style="color:var(--accent);${id === S.set.palette ? '' : 'visibility:hidden'}">${ic('check')}</span></button>`).join('')}${S.set.palette === 'custom' ? `<button class="row" data-a="customColors"><span class="g">Edit custom colors</span>${chev}</button>` : ''}</div>
     <p class="sec">Journal</p><div class="card flush"><button class="row" data-a="sound" role="switch" aria-checked="${S.set.sound}"><span class="g">Sound effects</span><span class="v">${S.set.sound ? 'On' : 'Off'}</span></button><button class="row" data-a="wx" role="switch" aria-checked="${wxOn()}"><span class="g">Local weather<small>Rough location only. Data by Open-Meteo.com</small></span><span class="v">${wxText()}</span></button><button class="row" data-a="widgets"><span class="g">Home widgets</span><span class="v">${S.set.widgets.length}</span>${chev}</button></div>
     <p class="sec">Privacy</p><div class="card flush"><button class="row" data-a="pin"><span class="g">Passcode lock</span><span class="v">${S.set.pin ? 'On' : 'Off'}</span>${chev}</button></div><p class="foot">Asks for a 4-digit code when the app opens and after a minute away. It keeps casual eyes out; it doesn’t encrypt your data.</p>
-    <p class="sec">Backup</p><div class="card flush"><button class="row" data-a="export"><span class="g">Export backup</span>${chev}</button><button class="row" data-a="import"><span class="g">Restore from backup</span>${chev}</button></div><p class="foot">Everything is stored only on this iPhone. Deleting the app from your Home Screen deletes your journal, so export a backup now and then.</p>
+    <p class="sec">Backup</p><div class="card flush"><button class="row" data-a="export"><span class="g">Export backup</span>${chev}</button><button class="row" data-a="import"><span class="g">Restore from backup</span>${chev}</button><button class="row" data-a="safety"><span class="g">Data safety</span>${chev}</button></div><p class="foot">Everything is stored only on this iPhone. Deleting the app from your Home Screen deletes your journal, so export a backup now and then.</p>
     <p class="sec">Try it out</p><div class="card flush"><button class="row" data-a="${DEMO ? 'sampleOff' : 'sampleOn'}"><span class="g">${DEMO ? 'Leave sample data' : 'Try with sample data'}</span>${chev}</button></div><p class="foot">${DEMO ? 'You’re looking at made-up days. Leaving deletes them and brings your own journal back.' : 'Opens two years of made-up days and pictures so you can try everything. Your own journal is kept separately and comes back when you leave.'}</p>
     <div class="card flush"><button class="row red" data-a="erase">Erase ${DEMO ? 'sample data' : 'everything'}</button></div>` });
 }
@@ -1088,7 +1134,7 @@ function lock() {
   pad4('Enter passcode', { check: async p => await digest(S.set.pin.salt, p) === S.set.pin.hash,
     forgot: async el => { if (await ask('Forgot your passcode?', 'It can’t be recovered. The only way back in is to erase this journal and restore a backup.', 'Erase journal', true) && await ask('Erase everything?', DEMO ? 'Only the sample data is deleted.' : 'All moods, notes and photos on this iPhone will be deleted.', 'Erase', true)) { await wipe(); el.remove(); } } });
 }
-async function wipe() { if (!DEMO) { wx = {}; try { localStorage.removeItem(WX); } catch {} } await tx('readwrite', s => { s.clear(); }).catch(() => {}); thumbs.clear(); while (stack.length) stack.pop().el.remove(); shield(); S = starter(); S.set.tip = true; save(); look(); ui.day = today(); ui.tab = 'home'; ui.scroll = {}; render(true); }
+async function wipe() { if (!DEMO) { wx = {}; try { localStorage.removeItem(WX); localStorage.removeItem('moodJournal.backup'); localStorage.removeItem(STORE + '.damaged'); } catch {} bk = {}; clearTimeout(mirT); mirT = 0; await mirQ; await safe('readwrite', s => { s.clear(); }).catch(() => {}); } await tx('readwrite', s => { s.clear(); }).catch(() => {}); thumbs.clear(); while (stack.length) stack.pop().el.remove(); shield(); S = starter(); S.set.tip = true; save(); look(); ui.day = today(); ui.tab = 'home'; ui.scroll = {}; render(true); }
 
 /* ---------- actions ---------- */
 const A = {
@@ -1124,7 +1170,7 @@ const A = {
     d.querySelector('img').src = p.full; const [x, st, open, bin] = d.querySelectorAll('button');
     st.onclick = async () => { if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(k, e => { e.b = !e.b; }); play(get(k).b ? 'star' : 'off'); st.classList.toggle('on', get(k).b); st.setAttribute('aria-pressed', get(k).b); refresh(); };
     x.onclick = () => d.remove(); open.onclick = () => { d.remove(); openDay(k); };
-    bin.onclick = async () => { if (await ask('Delete this picture?', 'It will be removed from this day.', 'Delete', true)) { edit(k, e => { e.p = e.p.filter(i => i !== id); }); dropPhotos([id]); play('off'); d.remove(); refresh(); } };
+    bin.onclick = async () => { if (await ask('Delete this picture?', 'It will be removed from this day. Your safety copies keep it for a while.', 'Delete', true)) { edit(k, e => { e.p = e.p.filter(i => i !== id); }); play('off'); d.remove(); refresh(); } };
     document.body.append(d);
   },
   theme(v) { S.set.theme = v; save(); look(); redraw(); }, look(v) { S.set.look = v; save(); look(); redraw(); }, palette(v) { S.set.palette = v; save(); redraw(); },
@@ -1136,10 +1182,19 @@ const A = {
   },
   shareYear, shareStats, shareFile: () => stack.at(-1).share(),
   async export() {
-    flush();
-    try { const photos = await tx('readonly', s => s.getAll()), data = structuredClone(S); data.set.pin = null;
-      shareSheet('Export backup', new Blob([JSON.stringify({ app: 'mood-journal', data, photos })], { type: 'application/json' }), `mood-journal-${DEMO ? 'sample-' : ''}${today()}.json`, `${plural(keys().length, 'day')} and ${plural(photos.length, 'photo')}. The file isn’t encrypted, so keep it somewhere private. Choose Save to Files to keep it in iCloud Drive.`);
+    flush(); toast('Preparing your backup…');
+    try { const { blob, n, miss } = await makeBackup();
+      shareSheet('Export backup', blob, `mood-journal-${DEMO ? 'sample-' : ''}${today()}.json`, `${plural(keys().length, 'day')} and ${plural(n, 'photo')}, ${size(blob.size)}.${miss ? ` ${plural(miss, 'picture')} couldn’t be found.` : ''} The file isn’t encrypted, so keep it somewhere private. Choose Save to Files to keep it in iCloud Drive.`,
+        () => { if (!DEMO) { bk = { at: Date.now() }; saveBk(); render(); } });
     } catch { toast('The backup couldn’t be created'); }
+  },
+  later() { bk = { ...bk, later: Date.now() }; saveBk(); render(); },
+  safety: safetySheet,
+  async version(id) {
+    const c = (await copies()).find(c => c.id === id); let s; try { s = clean(JSON.parse(c.json)); } catch { return toast('This version can’t be read'); }
+    if (!await ask('Go back to this version?', `Your journal returns to how it was ${stamp(c.at)}, with ${plural(c.days, 'day')}. The way it is now is kept as “Before the last restore”.`, 'Go back', true)) return;
+    flush(); try { await keepBefore(); } catch { return toast('Couldn’t keep the current version, so nothing was changed'); }
+    swap(s) && toast('Earlier version restored');
   },
   import: () => $('#pickBackup').click(),
   async erase() { if (await ask(DEMO ? 'Erase the sample data?' : 'Erase everything?', DEMO ? 'Only the made-up days are deleted. Your own journal isn’t affected.' : 'All moods, notes, photos and settings on this iPhone will be deleted. This can’t be undone.', 'Erase', true)) { await wipe(); toast('Journal erased'); } }
@@ -1205,22 +1260,73 @@ $('#pickPhoto').addEventListener('change', async e => {
   try {
     const p = await shrink(f);
     if (mine) { if (fresh === mine) { mine.p = p; redraw(); play('pic'); } return; }
-    if (k !== today()) return; await setPicture(k, p); play('pic'); toast('Picture saved');
+    if (k !== today()) return; if (await setPicture(k, p)) { play('pic'); toast('Picture saved'); }
   } catch (err) { toast(err && err.name === 'QuotaExceededError' ? 'No storage left for pictures' : 'That picture couldn’t be added'); }
   refresh();
 });
+/* Backup files: valid JSON, with one picture per line so that years of pictures never have to be in memory at once. */
+let bk = {}; try { bk = obj(JSON.parse(localStorage.getItem('moodJournal.backup'))); } catch {}
+const saveBk = () => { try { localStorage.setItem('moodJournal.backup', JSON.stringify(bk)); } catch {} };
+const size = b => b < 1e6 ? `${Math.max(1, Math.round(b / 1e3))} KB` : b < 1e9 ? `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB` : `${(b / 1e9).toFixed(1)} GB`;
+const stamp = t => `${dayName(keyOf(new Date(t)))} at ${new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+async function makeBackup() {
+  const data = structuredClone(S), ids = [...new Set(picsOf(S))], parts = []; let n = 0; data.set.pin = null;
+  for (const id of ids) { const p = await getPhoto(id); if (p) parts.push(new Blob([(n++ ? ',' : '') + '\n' + JSON.stringify(p)])); }
+  return { n, miss: ids.length - n, blob: new Blob([`{"app":"mood-journal","v":2,"data":${JSON.stringify(data)},"photos":[`, ...parts, '\n]}'], { type: 'application/json' }) };
+}
+async function* lines(f) {
+  const d = new TextDecoder(); let rest = '';
+  for (let i = 0; i < f.size; i += 2 ** 21) { const ls = (rest + d.decode(await f.slice(i, i + 2 ** 21).arrayBuffer(), { stream: true })).split('\n'); rest = ls.pop(); yield* ls; }
+  yield rest;
+}
+const img = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+const photoOk = p => p && isId(p.id) && img(p.full) && img(p.thumb) ? { id: p.id, full: p.full, thumb: p.thumb } : null;
+async function* backupPhotos(f) { // every usable picture; throws if the file stops early
+  let i = 0, end = false;
+  for await (const l of lines(f)) { if (!i++) continue; if (l === ']}') { end = true; break; } const p = photoOk(JSON.parse(l.replace(/^,|,$/g, ''))); if (p) yield p; }
+  if (!end) throw new Error('cut short');
+}
+async function readBackup(f) {
+  if (!(await f.slice(0, 64).text()).startsWith('{"app":"mood-journal","v":2,')) { // older single-line files
+    const j = JSON.parse(await f.text()); if (j.app !== 'mood-journal' || !obj(j.data).entries) throw 0;
+    const ph = arr(j.photos).map(photoOk).filter(Boolean); return { data: j.data, ids: new Set(ph.map(p => p.id)), photos: () => ph };
+  }
+  let head; for await (const l of lines(f)) { head = l; break; }
+  const { data } = JSON.parse(head + ']}'), ids = new Set(); if (!obj(data).entries) throw 0;
+  for await (const p of backupPhotos(f)) ids.add(p.id);
+  return { data, ids, photos: () => backupPhotos(f) };
+}
+function swap(next) { // put another journal in place of this one; the passcode stays
+  const old = S; next.set.pin = S.set.pin; next.set.tip = S.set.tip; S = next;
+  const ok = save(); if (!ok) { S = old; save(); }
+  thumbs.clear(); while (stack.length) stack.pop().el.remove(); shield(); look(); render(true); return ok;
+}
 $('#pickBackup').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return; let j;
-  try { j = JSON.parse(await f.text()); if (j.app !== 'mood-journal' || !j.data) throw 0; } catch { return void ask('Can’t read this file', 'Choose a backup exported from this app.', 'OK', false, null); }
-  const next = clean(j.data), img = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
-  const ph = arr(j.photos).filter(p => p && isId(p.id) && img(p.full) && img(p.thumb)).map(({ id, full, thumb }) => ({ id, full, thumb }));
-  if (!await ask('Replace your journal?', `This backup has ${plural(Object.keys(next.entries).length, 'day')} and ${plural(ph.length, 'photo')}. It replaces ${DEMO ? 'the sample data' : 'everything on this iPhone'}.`, 'Replace', true)) return;
-  next.set.pin = S.set.pin; next.set.tip = S.set.tip;
-  const old = S; S = next; if (!save()) { S = old; return; }
-  try { await tx('readwrite', s => { s.clear(); ph.forEach(p => s.put(p)); }); toast('Backup restored'); }
-  catch { S = old; save(); toast('Couldn’t restore: the photos don’t fit. Nothing was changed.'); }
-  thumbs.clear(); while (stack.length) stack.pop().el.remove(); shield(); look(); render(true);
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; let b;
+  try { b = await readBackup(f); } catch { return void ask('Can’t read this file', 'It isn’t a backup from this app, or it’s incomplete. Nothing was changed.', 'OK', false, null); }
+  const next = clean(b.data);
+  if (!await ask('Replace your journal?', `This backup has ${plural(Object.keys(next.entries).length, 'day')} and ${plural(b.ids.size, 'photo')}. It replaces ${DEMO ? 'the sample data' : 'everything on this iPhone. The way it is now is kept in Data safety'}.`, 'Replace', true)) return;
+  flush(); toast('Restoring…');
+  try { // pictures first: the journal only changes once they are all in
+    if (!DEMO) await keepBefore();
+    let some = []; const put = async () => { const l = some; some = []; if (l.length) await tx('readwrite', s => { l.forEach(p => s.put(p)); }); };
+    for await (const p of b.photos()) { some.push(p); if (some.length === 8) await put(); } await put();
+  } catch { return toast('Couldn’t restore: there isn’t enough space. Nothing was changed.'); }
+  const have = new Set(await tx('readonly', s => s.getAllKeys())), miss = picsOf(next).filter(i => !have.has(i)).length;
+  if (swap(next)) toast(miss ? `Backup restored. ${plural(miss, 'picture')} weren’t in the file` : 'Backup restored');
 });
+
+/* Data safety: what is stored, whether it is intact, and earlier versions to go back to. */
+async function safetySheet() {
+  flush(); await mirQ; const st = navigator.storage || {}, safely = (p, d) => Promise.resolve(p).catch(() => d);
+  const [cs, have, kept, est] = await Promise.all([safely(copies(), null), safely(tx('readonly', s => s.getAllKeys()), null), safely(st.persisted && st.persisted(), false), safely(st.estimate && st.estimate(), null)]);
+  const ids = [...new Set(picsOf(S))], set = new Set(have || []), miss = ids.filter(i => !set.has(i)).length, now = cs && cs.find(c => c.id === 'now');
+  let main = false; try { main = localStorage.getItem(STORE) === pack(); } catch {}
+  const row = (l, v, ok, sub) => `<div class="row"><span class="g">${l}${sub ? `<small>${sub}</small>` : ''}</span><span class="v" ${ok ? '' : 'style="color:var(--red)"'}>${v}</span></div>`;
+  sheet({ title: 'Data safety', full: true, body: () => `<div class="card flush">${row('Journal', main ? plural(keys().length, 'day') + ', saved' : 'Not saved', main)}${row('Pictures', !have ? 'Can’t be read' : miss ? plural(miss, 'picture') + ' missing' : ids.length ? `${ids.length}, all found` : 'None yet', have && !miss)}${DEMO ? '' : row('Safety copy', now && now.at === savedAt ? 'Up to date' : 'Not made', now && now.at === savedAt, 'A second copy, used if the first is damaged')}${row('Protected by iPhone', kept ? 'Yes' : 'Not confirmed', true, 'From being cleared to free up space')}${est && est.usage ? row('Space used', size(est.usage), true) : ''}</div>
+    ${DEMO ? '<p class="foot">Safety copies are only made for your own journal.</p>' : `<p class="sec">Backup outside the app</p><div class="card flush">${row('Last backup', bk.at ? dayName(keyOf(new Date(bk.at))) : 'Never', !!bk.at)}<button class="row" data-a="export"><span class="g">Export backup</span>${ic('right')}</button></div><p class="foot">Safety copies live inside the app, so they go if the app is deleted or the iPhone is lost. Only an exported backup survives that.</p>
+    <p class="sec">Earlier versions</p>${cs && cs.some(c => c.id !== 'now') ? `<div class="card flush">${cs.filter(c => c.id !== 'now').map(c => `<button class="row" data-a="version" data-v="${esc(c.id)}"><span class="g">${c.id === 'before' ? 'Before the last restore' : dayName(c.id.slice(4))}<small>${plural(c.days, 'day')}, saved ${stamp(c.at)}</small></span>${ic('right')}</button>`).join('')}</div><p class="foot">How your journal looked at the end of each of the last ${KEEP} days you changed it.</p>` : '<p class="sub">Your first version appears after you save a day.</p>'}`}` });
+}
 
 /* ---------- lifecycle ---------- */
 let away = 0;
@@ -1234,13 +1340,14 @@ document.addEventListener('visibilitychange', () => {
   checkIn();
 });
 addEventListener('pagehide', flush);
-addEventListener('storage', e => { if (e.key === STORE && !stack.length) { S = load(); look(); render(); } });
+addEventListener('storage', e => { if (e.key !== STORE || !e.newValue || dirty) return; S = load(); if (!stack.length) { look(); render(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
 const vv = window.visualViewport;
 if (vv) { const fit = () => { const r = document.documentElement.style; r.setProperty('--vh', vv.height + 'px'); r.setProperty('--vt', vv.offsetTop + 'px'); }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
 S = load();
 if (DEMO && !localStorage.getItem(STORE)) { S = sampleData(); save(); samplePictures().then(refresh, () => toast('Couldn’t add the sample pictures')); }
 look(); render(); lock(); checkIn(); dropReminder();
+if (!DEMO) { ready = reconcile().catch(() => {}); ready.then(() => { if (keys().length) mirrorSoon(); }); setTimeout(() => sweep().catch(() => {}), 8000); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
