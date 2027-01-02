@@ -8,7 +8,7 @@ A private daily mood journal for one person, used one-handed on an iPhone. Plain
 - **Check-in:** a popup with the dial, the picture and the brief appears whenever the app opens and today is not rated. It saves only on Save.
 - **Earlier days are view-only:** tapping one shows it, never an editor. In the Home month it opens under the calendar; elsewhere it is a sheet. Edit works on a copy, and saving, starring or deleting on any day but today asks first.
 - **Pip:** the companion, always the color of a 4, whatever the rating. It asks about today in the check-in popup and on Home, reacts to the rating, and says thank you once. It never nags, shows guilt or brings up a low day, and is always happy to see the person, whatever the rating. A low day changes the words, the sound and the confetti, never Pip's smile.
-- **Sound:** short synthesized notes, no files. Ratings play a rising scale. Always optional in Settings, and never stops music already playing.
+- **Sound:** short synthesized notes, no files. Ratings play a rising scale. Moving around the app makes only a small, quieter cue (`CUES`), never on launch. Always optional in Settings, and never stops music already playing.
 - **Navigation:** Home, the year (named after the current year, 2027 at the earliest), Memories and Stats, around a central Add button, because adding an entry is the core action. Settings sits behind the header icon. Days open as sheets with a visible Done.
 - **Calendar tab:** two views. Moods shows a whole year of pixels; Pictures shows one month per page, swiped sideways, because a year of pictures on one screen is too cluttered.
 - **Signature:** the pixel. Mood is always a rounded square in the mood palette, or an arc of them on the day sheet.

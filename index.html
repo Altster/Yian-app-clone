@@ -716,20 +716,35 @@ function audio() {
   if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {} ac = new C(); } // ambient: don't stop the person's music
   return ac;
 }
+const LOUD = 1.9; // everything passes through one volume; the test suite checks that nothing distorts at this level
+function voice(a, name, m) {
+  const t0 = a.currentTime + .01, out = a.createGain(); out.gain.value = LOUD; out.connect(a.destination);
+  const note = (f, at, len, vol, type = 'sine', to) => { const o = a.createOscillator(), g = a.createGain(), t = t0 + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + .02); };
+  if (name === 'tick') note(SCALE[m], 0, .09, .1, 'triangle');
+  else if (name === 'saved') { [523, 659, 784, 1047].forEach((f, i) => { note(f, i * .09, .5, .16, 'triangle'); note(f * 2, i * .09, .3, .035); }); }
+  else if (name === 'soft') { note(392, 0, .6, .12); note(523, .2, .9, .12); }
+  else if (name === 'done') { note(659, 0, .16, .12, 'triangle'); note(880, .09, .3, .12, 'triangle'); }
+  else if (name === 'star') { note(1175, 0, .14, .09); note(1760, .07, .4, .09); }
+  else if (name === 'off') note(520, 0, .14, .09, 'triangle', 330);
+  else if (name === 'pic') note(420, 0, .12, .14, 'sine', 900);
+  else if (name === 'pet') { note(700, 0, .1, .1, 'sine', 1150); note(900, .11, .14, .1, 'sine', 1500); }
+  else if (name === 'tap') note(620, 0, .05, .07, 'triangle', 480);
+  else if (name === 'page') { note(740, 0, .05, .05, 'triangle'); note(988, .045, .07, .05, 'triangle'); }
+  else if (name === 'open') note(440, 0, .13, .08, 'triangle', 660);
+  else if (name === 'shut') note(600, 0, .12, .07, 'triangle', 400);
+  else if (name === 'ask') { note(587, 0, .14, .09, 'triangle'); note(494, .11, .22, .09, 'triangle'); }
+  else if (name === 'memory') [784, 988, 1175, 1568].forEach((f, i) => note(f, i * .06, .35, .07));
+  else if (name === 'safe') [392, 523, 659, 784].forEach((f, i) => note(f, i * .11, .45, .11, 'triangle'));
+}
+// Taps that only move around get a small, quieter cue. Saving, rating, starring and Pip play their own sounds.
+const CUES = { tab: 'tap', yv: 'tap', per: 'tap', theme: 'tap', look: 'tap', palette: 'tap', peek: 'tap', wOn: 'tap', wOff: 'off', wMove: 'tap', clearMood: 'off', shift: 'page', pmBy: 'page', pmNow: 'page', dayBy: 'page',
+  add: 'open', day: 'open', edit: 'open', settings: 'open', widgets: 'open', customColors: 'open', safety: 'open', cloud: 'open', photo: 'open', close: 'shut', later: 'shut', tip: 'shut' };
+const cue = a => { const o = stack.at(-1), n = a === 'sheetRight' ? o && !o.onRight && 'shut' : Object.hasOwn(CUES, a) && CUES[a]; if (n) play(n); };
 function play(name, m) {
   if (!S.set.sound) return;
   try {
     const a = audio(); if (!a) return;
-    const go = () => { const t0 = a.currentTime + .01;
-      const note = (f, at, len, vol, type = 'sine', to) => { const o = a.createOscillator(), g = a.createGain(), t = t0 + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + .02); };
-      if (name === 'tick') note(SCALE[m], 0, .09, .1, 'triangle');
-      else if (name === 'saved') { [523, 659, 784, 1047].forEach((f, i) => { note(f, i * .09, .5, .16, 'triangle'); note(f * 2, i * .09, .3, .035); }); }
-      else if (name === 'soft') { note(392, 0, .6, .12); note(523, .2, .9, .12); }
-      else if (name === 'done') { note(659, 0, .16, .12, 'triangle'); note(880, .09, .3, .12, 'triangle'); }
-      else if (name === 'star') { note(1175, 0, .14, .09); note(1760, .07, .4, .09); }
-      else if (name === 'off') note(520, 0, .14, .09, 'triangle', 330);
-      else if (name === 'pic') note(420, 0, .12, .14, 'sine', 900);
-      else if (name === 'pet') { note(700, 0, .1, .1, 'sine', 1150); note(900, .11, .14, .1, 'sine', 1500); } };
+    const go = () => voice(a, name, m);
     a.state === 'running' ? go() : a.resume().then(go, () => {});
   } catch {}
 }
@@ -996,6 +1011,7 @@ function close() {
   const pop = ui.pop; render(); if (stack.length) { redraw(); ui.pop = pop; }
 }
 function ask(title, msg, yes, bad, no = 'Cancel') {
+  play('ask');
   return new Promise(res => {
     const el = document.createElement('div'); el.id = 'ask';
     el.innerHTML = `<div role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="m"><b>${esc(title)}</b><p>${esc(msg)}</p></div><div class="b">${no ? `<button>${no}</button>` : ''}<button class="${bad ? 'bad' : ''}">${esc(yes)}</button></div></div>`;
@@ -1154,7 +1170,7 @@ const A = {
   wx: () => { if (!wxOn()) return askWx(); wx = { no: true }; saveWx(); refresh(); },
   sound() { S.set.sound = !S.set.sound; save(); redraw(); play('star'); },
   pet(_, el) { hop(el); play('pet'); },
-  another() { ui.mem++; play('pet'); $('#mem').innerHTML = memBody(); hydrate(); const p = $('#mem .pip'); p && hop(p); const m = $('.mem'); if (m && !calm()) m.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); },
+  another() { ui.mem++; play('memory'); $('#mem').innerHTML = memBody(); hydrate(); const p = $('#mem .pip'); p && hop(p); const m = $('.mem'); if (m && !calm()) m.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); },
   peek(k) { ui.sel = ui.sel === k ? null : k; render(); if (ui.sel) { const d = $('.dv'); d && d.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
   edit: k => editDay(k),
   async star(_, el) { const k = el.dataset.k; if (!await sure(k, get(k).b ? 'The star will be removed.' : 'A star will be added.')) return; edit(el.dataset.k, e => { e.b = !e.b; }); play(get(k).b ? 'star' : 'off'); stack.length ? redraw() : render(); },
@@ -1196,12 +1212,12 @@ const A = {
     const c = (await copies()).find(c => c.id === id); let s; try { s = clean(JSON.parse(c.json)); } catch { return toast('This version can’t be read'); }
     if (!await ask('Go back to this version?', `Your journal returns to how it was ${stamp(c.at)}, with ${plural(c.days, 'day')}. The way it is now is kept as “Before the last restore”.`, 'Go back', true)) return;
     flush(); try { await keepBefore(); } catch { return toast('Couldn’t keep the current version, so nothing was changed'); }
-    swap(s) && toast('Earlier version restored');
+    if (swap(s)) { play('safe'); toast('Earlier version restored'); }
   },
   import: () => $('#pickBackup').click(),
   async erase() { if (await ask(DEMO ? 'Erase the sample data?' : 'Erase everything?', DEMO ? 'Only the made-up days are deleted. Your own journal isn’t affected.' : 'All moods, notes, photos and settings on this iPhone will be deleted. This can’t be undone.' + (cl ? ' GitHub is disconnected, and the backup there stays.' : ''), 'Erase', true)) { await wipe(); toast('Journal erased'); } }
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](b.dataset.v, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) cue(b.dataset.a), A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => {
   const i = e.target.dataset.i, v = e.target.value; if (!i) return;
   if (i === 'gh') ghForm[e.target.dataset.n] = v;
@@ -1316,7 +1332,7 @@ $('#pickBackup').addEventListener('change', async e => {
     for await (const p of b.photos()) { some.push(p); if (some.length === 8) await put(); } await put();
   } catch { return toast('Couldn’t restore: there isn’t enough space. Nothing was changed.'); }
   const have = new Set(await tx('readonly', s => s.getAllKeys())), miss = picsOf(next).filter(i => !have.has(i)).length;
-  if (swap(next)) toast(miss ? `Backup restored. ${plural(miss, 'picture')} weren’t in the file` : 'Backup restored');
+  if (swap(next)) play('safe'), toast(miss ? `Backup restored. ${plural(miss, 'picture')} weren’t in the file` : 'Backup restored');
 });
 
 /* Data safety: what is stored, whether it is intact, and earlier versions to go back to. */
@@ -1456,7 +1472,7 @@ async function ghConnect() {
       const q = ids.slice(); await Promise.all([1, 2, 3, 4].map(async () => { while (q.length) await one(q.shift()); }));
       await keepBefore(); savedAt = Math.max(savedAt, there.at); cl = null; if (!swap(next)) return;
     }
-    cl = c; await setCl(c, {}); ghForm = {}; clSay = ''; if (next) { toast(gone ? `Journal is back. ${plural(gone, 'picture')} couldn’t be found` : 'Your journal is back'); checkIn(); } else toast('GitHub backup is on');
+    cl = c; await setCl(c, {}); ghForm = {}; clSay = ''; if (next) { toast(gone ? `Journal is back. ${plural(gone, 'picture')} couldn’t be found` : 'Your journal is back'); checkIn(); } else toast('GitHub backup is on'); play('safe');
   } catch (e) { say(e.k === 'net' ? 'No connection to GitHub. Nothing was changed.' : WHY[e.k] || 'Something went wrong. Nothing was changed.'); }
   finally { clBusy = false; if (cl === c) { clPaint(); push(true); } }
 }
@@ -1467,7 +1483,7 @@ async function ghCheck() { // read the backup back, as a new phone would
     const tree = await gh(c, '/git/trees/HEAD?recursive=1'), have = new Set(tree.tree.map(t => t.path)), miss = c.up.filter(i => !have.has(`photos/${i}.bin`)), pic = c.up.find(i => !miss.includes(i));
     if (pic && !photoOk(await unseal(c.key, `photos/${pic}.bin`, await gh(c, `/contents/photos/${pic}.bin`, { raw: true })))) throw fail('bad');
     if (miss.length && !tree.truncated) await setCl(c, { up: c.up.filter(i => !miss.includes(i)) });
-    await setCl(c, { err: null, until: 0 }); clSay = `The backup opens and has ${plural(Object.values(clean(there.data).entries).filter(shown).length, 'day')}${miss.length && !tree.truncated ? `. ${plural(miss.length, 'picture')} missing, adding again` : c.up.length ? ` and ${plural(c.up.length, 'picture')}` : ''}.`;
+    await setCl(c, { err: null, until: 0 }); play('safe'); clSay = `The backup opens and has ${plural(Object.values(clean(there.data).entries).filter(shown).length, 'day')}${miss.length && !tree.truncated ? `. ${plural(miss.length, 'picture')} missing, adding again` : c.up.length ? ` and ${plural(c.up.length, 'picture')}` : ''}.`;
   } catch (e) { clSay = WHY[e.k] || WHY.gh; if (cl === c && e.k && e.k !== 'net') await setCl(c, { err: e.k }).catch(() => {}); }
   finally { clBusy = false; clPaint(); push(true); }
 }
