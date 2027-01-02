@@ -1419,7 +1419,7 @@ function cloudOff() {
   return `<p class="foot" style="margin-top:0">Saves your journal to a private GitHub repository by itself. Everything is locked with your password on this phone before it’s sent.</p>
     <p class="sec">1. Make a private repository</p><p class="foot">Keep it Private, turn on “Add README”, and tap Create repository.</p>${out('https://github.com/new?name=mood-journal-backup&visibility=private', 'Open GitHub')}
     <p class="sec">2. Make an access key</p><p class="foot">Under Repository access, choose Only select repositories and pick the new one. Under Permissions, add Contents and set it to Read and write. Then generate the token and copy it.</p>${out('https://github.com/settings/personal-access-tokens/new?name=Mood+journal+backup&contents=write', 'Open GitHub')}
-    <p class="sec">3. Connect</p>${fld('repo', 'Repository', 'text', 'your-name/mood-journal-backup', 'off')}${fld('token', 'Access key', 'password', 'github_pat_…', 'off')}${fld('pass', 'Backup password', 'password', 'At least 10 characters', 'new-password')}${fld('pass2', 'Backup password again', 'password', 'Not needed if you’re restoring', 'new-password')}
+    <p class="sec">3. Connect</p>${fld('repo', 'Repository', 'text', 'your-name/mood-journal-backup', 'off')}${fld('token', 'Access key', 'password', 'github_pat_…', 'off')}${fld('pass', 'Backup password', 'password', 'At least 6 characters', 'new-password')}${fld('pass2', 'Backup password again', 'password', 'Not needed if you’re restoring', 'new-password')}
     <p class="foot" style="margin-top:8px">Write the password down somewhere safe. Nobody can open the backup without it. On a new phone, connect the same repository with the same password to bring everything back.</p>
     <p class="say2" id="clSay" role="status">${esc(clSay)}</p><button class="btn" data-a="ghConnect">Connect</button>`;
 }
@@ -1439,7 +1439,7 @@ async function ghConnect() {
     const text = await maybe(gh(c, '/contents/key.json', { raw: true })); let there = null;
     if (text) { say('Opening the backup…'); c.key = await openKey(pass, new TextDecoder().decode(text)); there = await loadCloud(c); c.sha = there && await shaOf(c, 'journal.bin'); }
     else {
-      if (pass.length < 10) return say('Use at least 10 characters for the password.'); if (pass !== f.pass2) return say('The two passwords don’t match.');
+      if (pass.length < 6) return say('Use at least 6 characters for the password.'); if (pass !== f.pass2) return say('The two passwords don’t match.');
       say('Creating the backup…'); const k = await newKey(pass); c.key = k.key; await put(c, 'key.json', utf(k.file));
     }
     let next = null;
